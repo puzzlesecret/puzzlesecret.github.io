@@ -248,7 +248,6 @@ const HOME_LD = {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><g class="sp-on"><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.4 6a8.5 8.5 0 0 1 0 12"/></g><g class="sp-off"><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></g></svg>
             </button>
             </div>
-            <p class="entry-options"><a class="linklike" href="/start">Quiet entry · no audio</a><a class="linklike" href="/start#choose-book">Help with my book</a></p>
             <p class="g-mute remembered" hidden><span class="rem-txt">The first door remembers you.</span> <a class="linklike rem-link" href="/vault">Step back inside →</a></p>
             <p class="g-mute daily-word-pre" id="dailyWordPre" hidden></p>
           </div>
@@ -265,19 +264,12 @@ const HOME_LD = {
             <div class="slot" id="slot">
               <form class="entry word-entry" id="tileForm" method="post" action="/api/unlock" autocomplete="off" novalidate>
                 <label class="prompt" for="wordInput">Your word</label>
-                <span class="word-input-wrap"><input class="word-input" id="wordInput" name="word" type="text" disabled minlength="4" maxlength="32" pattern="[A-Za-z -]{4,32}" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="wordHelp entryStatus micHelp" /><button class="word-microphone" type="button" id="micBtn" aria-label="Turn microphone off" aria-pressed="false" aria-describedby="micHelp micStatus" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span data-mic-label>Turn microphone off</span></button></span>
+                <span class="word-input-wrap"><input class="word-input" id="wordInput" name="word" type="text" disabled minlength="4" maxlength="32" pattern="[A-Za-z -]{4,32}" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="wordHelp entryStatus" /><button class="word-microphone" type="button" id="micBtn" aria-label="Turn microphone off" aria-pressed="false" aria-describedby="micHelp micStatus" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span data-mic-label>Turn microphone off</span></button></span>
                 <button class="speak word-submit" type="submit" id="submitWord" disabled>Offer the word</button>
               </form>
               <noscript><p class="entry-hint">Enable JavaScript to offer a word at this door, or visit <a href="/start">quiet entry</a> for book help.</p></noscript>
               <p class="entry-sr" id="wordHelp">Type or speak one word, 4–12 letters.</p>
               <p class="entry-status" id="entryStatus" role="status" aria-live="polite" aria-atomic="true"></p>
-              <div class="voice-tools">
-                <details class="voice-info">
-                  <summary>Voice &amp; privacy</summary>
-                  <p id="micHelp">The microphone turns speech into text. Check it before submitting. Your browser may use a speech service. <a href="/privacy">Privacy</a></p>
-                </details>
-                <a class="entry-help" href="/start#choose-book">Help with my book</a>
-              </div>
               <p class="microphone-status" id="micStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint" id="audioStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint remembered" hidden><a class="rem-link" href="/vault">Return to the vault →</a></p>
@@ -292,8 +284,6 @@ const HOME_LD = {
           </div>
           <p class="side reveal" style="--d:.62s">
             <a href="/play">Play 200 puzzles free</a>
-            <span>·</span>
-            <a href="/start#choose-book">Help with my book</a>
           </p>
           <!-- The quiet review note (Option B, Dan 2026-11-09): only for a browser that spoke one of the BOOK's words,
                only on a later visit, never beside a gift, never tied to one. Shown by public/js/review-ask.js. -->
@@ -381,9 +371,13 @@ const HOME_LD = {
       <footer class="foot">
         <span class="wordmark">PUZZLE<span>SECRET</span></span>
         <nav>
-          <a href="/shop">Shop</a><a href="/hints">Hints</a><a href="/passport">Passport</a>
+          <a href="/shop">Shop</a><a href="/hints">Hints</a><a href="/passport">Passport</a><a href="/start#choose-book">Help with my book</a>
           <a href="/how-to-play-sudoku">How to Play Sudoku</a><a href="/the-keeper">The Keeper</a><a href="/faq">FAQ</a><a href="mailto:hello@puzzlesecret.com">hello@puzzlesecret.com</a><a href="/privacy">Privacy</a>
         </nav>
+        <details class="voice-info">
+          <summary>Voice input</summary>
+          <p id="micHelp">Your browser may use a speech service to turn your voice into text. Check the text before submitting.</p>
+        </details>
         <p class="fine">Sudoku with a Secret · Volume 1 — the vaults are bonus treasure, not a prize of chance.</p>
         <p class="fine disclosure">As an Amazon Associate we earn from qualifying purchases.</p>
       </footer>
@@ -1029,17 +1023,14 @@ const HOME_LD = {
       .word-entry .word-submit { margin: 0; letter-spacing: .08em; font-size: 12px; padding: 0 18px; }
       button:disabled { opacity: .6; cursor: default; }
       .entry-sr, #micStatus[data-routine="true"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-      .voice-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0 24px; margin-top: 4px; font-size: 15px; color: #b8af99; }
-      .voice-info { max-width: 36ch; }
-      .voice-info summary, .entry-help { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+      .voice-info { max-width: 36ch; margin: 0 auto; font-size: 15px; color: #b8af99; }
+      .voice-info summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
       .voice-info summary::before { content: '+'; margin-right: 6px; }
       .voice-info[open] summary::before { content: '−'; }
       .voice-info summary { list-style: none; }
       .voice-info summary::-webkit-details-marker { display: none; }
       .voice-info summary:focus-visible { outline: 2px solid #ffd47a; outline-offset: 2px; }
       .voice-info p { margin: 0 0 10px; line-height: 1.5; text-align: left; }
-      .voice-info a { color: #ffd47a; text-decoration: underline; }
-      .entry-help { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
       .keeper-replay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid #b98f5266; border-radius: 50%; color: #d8af60; background: transparent; cursor: pointer; }
       .keeper-replay:hover { background: #d8af601a; border-color: #d8af60; }
       .scene.live .hero-book, .scene.live .side, .scene.live .pin-find, .scene.live .review-ask { display: none; }
@@ -1259,9 +1250,6 @@ const HOME_LD = {
         .console .side a { padding-top: 3px; margin-bottom: 3px; }
       }
       /* a quiet switch, not a second call to action: ash text, only the speaker glows while sound is on */
-      .entry-options { display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin:12px 0 0;font-size:14px; }
-      .entry-options button { font:inherit;cursor:pointer; }
-      .entry-options :focus-visible { outline:2px solid var(--gold-hi);outline-offset:4px; }
       .enter-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
       .enter-row .enter { margin-top: 0; }
       .enter span { white-space: nowrap; }      /* "Enter the Vault" stays on one line beside the speaker */
