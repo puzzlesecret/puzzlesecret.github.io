@@ -259,6 +259,9 @@ const HOME_LD = {
               <span class="cc-tag">The Keeper</span>
               <p id="capText"></p>
             </div>
+            <button class="keeper-replay" type="button" id="replayKeeper" aria-label="Replay the Keeper" title="Replay the Keeper">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.5 8M3 4v6h6"/></svg>
+            </button>
             <div class="slot" id="slot">
               <form class="entry word-entry" id="tileForm" method="post" action="/api/unlock" autocomplete="off" novalidate>
                 <label class="prompt" for="wordInput">Your word</label>
@@ -266,16 +269,18 @@ const HOME_LD = {
                 <button class="speak word-submit" type="submit" id="submitWord" disabled>Offer the word</button>
               </form>
               <noscript><p class="entry-hint">Enable JavaScript to offer a word at this door, or visit <a href="/start">quiet entry</a> for book help.</p></noscript>
-              <p class="entry-hint" id="wordHelp">Speak or type your word · 4–12 letters. Review it, then offer it.</p>
+              <p class="entry-sr" id="wordHelp">Type or speak one word, 4–12 letters.</p>
               <p class="entry-status" id="entryStatus" role="status" aria-live="polite" aria-atomic="true"></p>
               <div class="voice-tools">
-                <button class="linklike" type="button" id="replayKeeper">Replay Keeper</button>
-                <a class="linklike" href="/start">Quiet entry</a>
+                <details class="voice-info">
+                  <summary>Voice &amp; privacy</summary>
+                  <p id="micHelp">The microphone turns speech into text. Check it before submitting. Your browser may use a speech service. <a href="/privacy">Privacy</a></p>
+                </details>
+                <a class="entry-help" href="/start#choose-book">Help with my book</a>
               </div>
-              <p class="entry-hint" id="micHelp">Voice input may use your browser’s speech service. <a href="/privacy">Privacy</a></p>
               <p class="microphone-status" id="micStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint" id="audioStatus" role="status" aria-live="polite"></p>
-              <p class="entry-hint remembered" hidden><span class="rem-txt">The first door remembers you.</span> <a class="rem-link" href="/vault">Step back inside →</a></p>
+              <p class="entry-hint remembered" hidden><a class="rem-link" href="/vault">Return to the vault →</a></p>
               <p class="entry-hint daily-word" id="dailyWord" hidden></p>
             </div>
           </div>
@@ -657,7 +662,7 @@ const HOME_LD = {
         else return speakKeeper(text);
       }
       document.getElementById('replayKeeper').addEventListener('click', () => {
-        stopMicrophone('Microphone stopped for Keeper playback.');
+        stopMicrophone(); micStatus.textContent = '';
         visitorStarted = true;
         if (muted) { setMuted(false); syncSoundIcon(); }
         speakKeeper(lastCaption);
@@ -715,7 +720,7 @@ const HOME_LD = {
       syncSoundIcon();   // header chip and the speaker under the button start in agreement
       // URL review hooks never start audio: sound requires a visitor gesture.
       st?.addEventListener('click', () => {
-        if (voiceInput && voiceInput.active) { stopMicrophone(); micStatus.textContent = 'Microphone stopped while you change sound.'; }
+        if (voiceInput && voiceInput.active) { stopMicrophone(); micStatus.textContent = ''; }
         initAudio(); resumeAudio();
         setMuted(!muted);
         if (!muted) startAmbient();  // turning sound on starts the ambient bed
@@ -917,7 +922,7 @@ const HOME_LD = {
         const opened = ['I', 'II', 'III', 'IV'].filter((a) => v && v[a]);
         if (opened.length) {
           const txt = opened.length === 1 ? 'The first door remembers you.' : `${opened.length} doors remember you.`;
-          document.querySelectorAll('.remembered').forEach((el) => { el.hidden = false; el.querySelector('.rem-txt').textContent = txt; });
+          document.querySelectorAll('.remembered').forEach((el) => { el.hidden = false; const label = el.querySelector('.rem-txt'); if (label) label.textContent = txt; });
         }
       } catch (e) { /* private mode — the door simply asks again */ }
       let requestController = null;
@@ -946,7 +951,7 @@ const HOME_LD = {
           const data = await res.json();
           if (controller.signal.aborted || document.hidden) return;
           if (data.ok && !['I', 'II', 'III', 'IV', 'G'].includes(data.act)) {
-            entryStatus.textContent = 'This door is not available here yet. Use Quiet entry or your book’s help.'; return;
+            entryStatus.textContent = 'This door is not available yet. See Help with my book.'; return;
           }
           if (data.ok) { entryStatus.textContent = data.act === 'G' ? 'The cover’s word was true. The Keeper’s Gallery is opening…' : 'The word was true. The vault is opening…'; onCorrect(data); }
           else { entryStatus.textContent = 'That word did not open the vault. Check it and offer it again.'; onWrong(); wordInput.focus(); }
@@ -971,7 +976,7 @@ const HOME_LD = {
 
       // Shared by this door and /start (including Gift entry).
       let entryVoiceRun = 0;
-      const voiceInput = window.psWordMicrophone({ inputId: 'wordInput', buttonId: 'micBtn', statusId: 'micStatus', autoOnFocus: false, beforeStart: silenceAll, isBusy: () => submitting || opening });
+      const voiceInput = window.psWordMicrophone({ inputId: 'wordInput', buttonId: 'micBtn', statusId: 'micStatus', compactStatus: true, autoOnFocus: false, beforeStart: silenceAll, isBusy: () => submitting || opening });
       function stopMicrophone(message) { entryVoiceRun++; if (voiceInput) voiceInput.stop(message); }
       function stopEntryActivity() {
         stopMicrophone(); if (requestController) requestController.abort('page-hidden');
@@ -1023,12 +1028,24 @@ const HOME_LD = {
       .word-input[aria-invalid="true"] { border-color: #f2b6c6; }
       .word-entry .word-submit { margin: 0; letter-spacing: .08em; font-size: 12px; padding: 0 18px; }
       button:disabled { opacity: .6; cursor: default; }
-      .voice-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 14px; }
-      .voice-tools > * { min-height: 44px; display: inline-flex; align-items: center; }
+      .entry-sr, #micStatus[data-routine="true"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+      .voice-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0 24px; margin-top: 4px; font-size: 15px; color: #b8af99; }
+      .voice-info { max-width: 36ch; }
+      .voice-info summary, .entry-help { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+      .voice-info summary::before { content: '+'; margin-right: 6px; }
+      .voice-info[open] summary::before { content: '−'; }
+      .voice-info summary { list-style: none; }
+      .voice-info summary::-webkit-details-marker { display: none; }
+      .voice-info summary:focus-visible { outline: 2px solid #ffd47a; outline-offset: 2px; }
+      .voice-info p { margin: 0 0 10px; line-height: 1.5; text-align: left; }
+      .voice-info a { color: #ffd47a; text-decoration: underline; }
+      .entry-help { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+      .keeper-replay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid #b98f5266; border-radius: 50%; color: #d8af60; background: transparent; cursor: pointer; }
+      .keeper-replay:hover { background: #d8af601a; border-color: #d8af60; }
+      .scene.live .hero-book, .scene.live .side, .scene.live .pin-find, .scene.live .review-ask { display: none; }
       .entry-status { color: #f2e9d6; max-width: 46ch; margin-top: 12px; font-size: 17px; }
       .entry-status:empty, #audioStatus:empty, #micStatus:empty { display: none; }
       .entry-continue { display: inline-flex; min-height: 48px; align-items: center; padding: 10px 18px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold-hi); }
-      #micHelp { max-width: 48ch; }
       .entry-hint { color: #b8af99 !important; }
       @media (max-width: 720px) {
         .word-entry .word-submit { flex-basis: 100%; justify-content: center; }
@@ -1265,9 +1282,12 @@ const HOME_LD = {
       .linklike:hover { color: var(--gold-hi); }
 
       /* LIVE block */
-      .liveblock { display: none; flex-direction: column; align-items: center; gap: 22px; }
+      .liveblock { display: none; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 12px; width: 100%; max-width: 480px; }
       .scene.live .pre-only { display: none; }
-      .scene.live .liveblock { display: flex; animation: rise-in .9s cubic-bezier(.2,.7,.2,1) both; }
+      .scene.live .liveblock { display: grid; animation: rise-in .9s cubic-bezier(.2,.7,.2,1) both; }
+      .liveblock > .caption { justify-self: start; width: auto; max-width: 100%; min-width: 0; text-align: left; min-height: 0; }
+      .liveblock > .caption p { text-align: left; }
+      .liveblock > .slot { grid-column: 1 / -1; }
       .caption { max-width: 40ch; min-height: 3em; }
       .cc-tag { font-family: var(--display); font-size: 9.5px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); opacity: .85; }
       .caption p { margin-top: 8px; font-style: italic; font-size: clamp(16px, 2.2vw, 21px); color: var(--ivory); line-height: 1.42; text-shadow: 0 2px 20px #000; }
