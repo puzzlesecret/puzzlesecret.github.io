@@ -248,7 +248,6 @@ const HOME_LD = {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><g class="sp-on"><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.4 6a8.5 8.5 0 0 1 0 12"/></g><g class="sp-off"><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></g></svg>
             </button>
             </div>
-            <p class="g-mute remembered" hidden><span class="rem-txt">The first door remembers you.</span> <a class="linklike rem-link" href="/vault">Step back inside →</a></p>
             <p class="g-mute daily-word-pre" id="dailyWordPre" hidden></p>
           </div>
 
@@ -272,7 +271,6 @@ const HOME_LD = {
               <p class="entry-status" id="entryStatus" role="status" aria-live="polite" aria-atomic="true"></p>
               <p class="microphone-status" id="micStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint" id="audioStatus" role="status" aria-live="polite"></p>
-              <p class="entry-hint remembered" hidden><a class="rem-link" href="/vault">Return to the vault →</a></p>
               <p class="entry-hint daily-word" id="dailyWord" hidden></p>
             </div>
           </div>
@@ -282,9 +280,6 @@ const HOME_LD = {
             <p class="hb-text"><span class="hb-new">New here?</span> It's a paperback sudoku book with an escape room hidden inside. <span class="hb-price" data-ps-price>200 puzzles · easy to hard</span></p>
             <a class="hb-btn" href={AMAZON_URL} target="_blank" rel="noopener">Get the book ↗</a>
           </div>
-          <p class="side reveal" style="--d:.62s">
-            <a href="/play">Play 200 puzzles free</a>
-          </p>
           <!-- The quiet review note (Option B, Dan 2026-11-09): only for a browser that spoke one of the BOOK's words,
                only on a later visit, never beside a gift, never tied to one. Shown by public/js/review-ask.js. -->
           <aside class="review-ask" id="reviewAsk" aria-label="A note from the author" hidden>
@@ -295,7 +290,11 @@ const HOME_LD = {
           <!-- 2026-10-28 (Dan): every daily puzzle links HERE. A game code (printed on the puzzle) opens that puzzle and
                its decoder; the decoded word comes back to this door. No platform name; no new events. -->
           <div class="pin-find reveal" id="gameCode" style="--d:.66s">
-            <PuzzleLookup compact={true} label="Have a game code?" hint="Type it here, like M013." go="Play it →" />
+            <PuzzleLookup compact={true} label="Have a game code?" hint="" go="Play it →" />
+            <a class="arcade-button" href="/play">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M9 2v20M15 2v20M2 9h20M2 15h20"/></svg>
+              <span>Play 200<br /> free puzzles</span>
+            </a>
           </div>
         </div>
       </div>
@@ -910,15 +909,6 @@ const HOME_LD = {
         scene.classList.add('live');
         setTimeout(() => { if (!document.hidden) openTheDoor('I', q.get('stay') === '1'); }, 700);
       }
-      // A returning solver need not prove the word twice: the passport record opens the way.
-      try {
-        const v = JSON.parse(localStorage.getItem('ps_vaults_v1') || '{}');
-        const opened = ['I', 'II', 'III', 'IV'].filter((a) => v && v[a]);
-        if (opened.length) {
-          const txt = opened.length === 1 ? 'The first door remembers you.' : `${opened.length} doors remember you.`;
-          document.querySelectorAll('.remembered').forEach((el) => { el.hidden = false; const label = el.querySelector('.rem-txt'); if (label) label.textContent = txt; });
-        }
-      } catch (e) { /* private mode — the door simply asks again */ }
       let requestController = null;
       async function tryWord() {
         if (submitting || opening) return;
@@ -1033,7 +1023,7 @@ const HOME_LD = {
       .voice-info p { margin: 0 0 10px; line-height: 1.5; text-align: left; }
       .keeper-replay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid #b98f5266; border-radius: 50%; color: #d8af60; background: transparent; cursor: pointer; }
       .keeper-replay:hover { background: #d8af601a; border-color: #d8af60; }
-      .scene.live .hero-book, .scene.live .side, .scene.live .pin-find, .scene.live .review-ask { display: none; }
+      .scene.live .hero-book, .scene.live .pin-find, .scene.live .review-ask { display: none; }
       .entry-status { color: #f2e9d6; max-width: 46ch; margin-top: 12px; font-size: 17px; }
       .entry-status:empty, #audioStatus:empty, #micStatus:empty { display: none; }
       .entry-continue { display: inline-flex; min-height: 48px; align-items: center; padding: 10px 18px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold-hi); }
@@ -1165,8 +1155,6 @@ const HOME_LD = {
       @keyframes seamdim { 25% { opacity: .12; filter: brightness(.5); } }
       .tile.lit { animation: tilelit .5s ease-out; }
       @keyframes tilelit { 0% { box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 0 rgba(246,178,60,.7); } 100% { box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 22px 4px rgba(246,178,60,0); } }
-      .remembered { color: var(--ash); }
-      .remembered .rem-link { color: var(--gold-hi); border-bottom: 1px solid rgba(246,178,60,.45); }
       .scene.live .door-layer { filter: brightness(1.04) saturate(1.03); }
       .door::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 60% at 50% 46%, transparent, rgba(6,6,9,.72)); transition: opacity 1.2s ease; }
       .scene.live .door::after { opacity: .4; }
@@ -1325,8 +1313,18 @@ const HOME_LD = {
       .ra-x:focus-visible, .ra-link:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
       @media (max-width: 480px) { .review-ask { margin: 4px 16px 10px; width: auto; } .ra-text, .ra-foot { font-size: 14px; } }
       /* contain: inline-size, or the open box's long label widens the whole phone console past the screen */
-      .pin-find { margin: 2px auto 0; width: 100%; max-width: 460px; padding: 0 16px; box-sizing: border-box; text-align: center; contain: inline-size; }
-      .pin-find .lookup { margin-top: 6px; padding: 12px 14px; text-align: left; }
+      .pin-find { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 12px; margin: 2px auto 0; width: 100%; max-width: 600px; box-sizing: border-box; text-align: center; container: game-options / inline-size; }
+      .pin-find .lookup { min-width: 0; margin: 0; padding: 12px 14px; text-align: left; }
+      #gameCode .lookup { margin: 0; }
+      .pin-find .lk-in { min-height: 44px; box-sizing: border-box; }
+      .arcade-button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; padding: 14px 12px; box-sizing: border-box; border: 1px solid #b98f52; border-radius: 10px; background: #17140f; color: #ffd47a; font-size: 18px; line-height: 1.35; text-align: left; }
+      .arcade-button svg { flex: none; }
+      .arcade-button:hover { background: #302416; border-color: #ffd47a; }
+      @container game-options (max-width: 500px) {
+        .pin-find > * { grid-column: 1 / -1; }
+        .arcade-button { min-height: 58px; }
+        .arcade-button br { display: none; }
+      }
       .pin-find .lk-msg:empty { display: none; }
       /* full-height numerals: in this serif an old-style 0 reads as a letter o ("Mo13") */
       .pin-find, .daily-word-pre, .daily-word { font-variant-numeric: lining-nums; }
