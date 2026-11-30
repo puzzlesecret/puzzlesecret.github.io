@@ -248,8 +248,6 @@ const HOME_LD = {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><g class="sp-on"><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.4 6a8.5 8.5 0 0 1 0 12"/></g><g class="sp-off"><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></g></svg>
             </button>
             </div>
-            <p class="entry-options"><a class="linklike" href="/start">Quiet entry · no audio</a><a class="linklike" href="/start#choose-book">Help with my book</a></p>
-            <p class="g-mute remembered" hidden><span class="rem-txt">The first door remembers you.</span> <a class="linklike rem-link" href="/vault">Step back inside →</a></p>
             <p class="g-mute daily-word-pre" id="dailyWordPre" hidden></p>
           </div>
 
@@ -259,23 +257,20 @@ const HOME_LD = {
               <span class="cc-tag">The Keeper</span>
               <p id="capText"></p>
             </div>
+            <button class="keeper-replay" type="button" id="replayKeeper" aria-label="Replay the Keeper" title="Replay the Keeper">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.5 8M3 4v6h6"/></svg>
+            </button>
             <div class="slot" id="slot">
               <form class="entry word-entry" id="tileForm" method="post" action="/api/unlock" autocomplete="off" novalidate>
                 <label class="prompt" for="wordInput">Your word</label>
-                <span class="word-input-wrap"><input class="word-input" id="wordInput" name="word" type="text" disabled minlength="4" maxlength="32" pattern="[A-Za-z -]{4,32}" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="wordHelp entryStatus micHelp" /><button class="word-microphone" type="button" id="micBtn" aria-label="Turn microphone off" aria-pressed="false" aria-describedby="micHelp micStatus" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span data-mic-label>Turn microphone off</span></button></span>
+                <span class="word-input-wrap"><input class="word-input" id="wordInput" name="word" type="text" disabled minlength="4" maxlength="32" pattern="[A-Za-z -]{4,32}" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="wordHelp entryStatus" /><button class="word-microphone" type="button" id="micBtn" aria-label="Turn microphone off" aria-pressed="false" aria-describedby="micHelp micStatus" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span data-mic-label>Turn microphone off</span></button></span>
                 <button class="speak word-submit" type="submit" id="submitWord" disabled>Offer the word</button>
               </form>
               <noscript><p class="entry-hint">Enable JavaScript to offer a word at this door, or visit <a href="/start">quiet entry</a> for book help.</p></noscript>
-              <p class="entry-hint" id="wordHelp">Speak or type your word · 4–12 letters. Review it, then offer it.</p>
+              <p class="entry-sr" id="wordHelp">Type or speak one word, 4–12 letters.</p>
               <p class="entry-status" id="entryStatus" role="status" aria-live="polite" aria-atomic="true"></p>
-              <div class="voice-tools">
-                <button class="linklike" type="button" id="replayKeeper">Replay Keeper</button>
-                <a class="linklike" href="/start">Quiet entry</a>
-              </div>
-              <p class="entry-hint" id="micHelp">Voice input may use your browser’s speech service. <a href="/privacy">Privacy</a></p>
               <p class="microphone-status" id="micStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint" id="audioStatus" role="status" aria-live="polite"></p>
-              <p class="entry-hint remembered" hidden><span class="rem-txt">The first door remembers you.</span> <a class="rem-link" href="/vault">Step back inside →</a></p>
               <p class="entry-hint daily-word" id="dailyWord" hidden></p>
             </div>
           </div>
@@ -285,11 +280,6 @@ const HOME_LD = {
             <p class="hb-text"><span class="hb-new">New here?</span> It's a paperback sudoku book with an escape room hidden inside. <span class="hb-price" data-ps-price>200 puzzles · easy to hard</span></p>
             <a class="hb-btn" href={AMAZON_URL} target="_blank" rel="noopener">Get the book ↗</a>
           </div>
-          <p class="side reveal" style="--d:.62s">
-            <a href="/play">Play 200 puzzles free</a>
-            <span>·</span>
-            <a href="/start#choose-book">Help with my book</a>
-          </p>
           <!-- The quiet review note (Option B, Dan 2026-11-09): only for a browser that spoke one of the BOOK's words,
                only on a later visit, never beside a gift, never tied to one. Shown by public/js/review-ask.js. -->
           <aside class="review-ask" id="reviewAsk" aria-label="A note from the author" hidden>
@@ -300,7 +290,11 @@ const HOME_LD = {
           <!-- 2026-10-28 (Dan): every daily puzzle links HERE. A game code (printed on the puzzle) opens that puzzle and
                its decoder; the decoded word comes back to this door. No platform name; no new events. -->
           <div class="pin-find reveal" id="gameCode" style="--d:.66s">
-            <PuzzleLookup compact={true} label="Have a game code?" hint="Type it here, like M013." go="Play it →" />
+            <PuzzleLookup compact={true} label="Have a game code?" hint="" go="Play it →" />
+            <a class="arcade-button" href="/play">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6h10c2 0 3 2 3.5 4l1 7c.4 3-2.4 4-4 2l-2-3h-7l-2 3c-1.6 2-4.4 1-4-2l1-7C4 8 5 6 7 6Z"/><path d="M6 10h4M8 8v4"/><circle cx="16" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r=".8" fill="currentColor" stroke="none"/></svg>
+              <span>Play free puzzles<br /> online</span>
+            </a>
           </div>
         </div>
       </div>
@@ -376,9 +370,13 @@ const HOME_LD = {
       <footer class="foot">
         <span class="wordmark">PUZZLE<span>SECRET</span></span>
         <nav>
-          <a href="/shop">Shop</a><a href="/hints">Hints</a><a href="/passport">Passport</a>
+          <a href="/shop">Shop</a><a href="/hints">Hints</a><a href="/passport">Passport</a><a href="/start#choose-book">Help with my book</a>
           <a href="/how-to-play-sudoku">How to Play Sudoku</a><a href="/the-keeper">The Keeper</a><a href="/faq">FAQ</a><a href="mailto:hello@puzzlesecret.com">hello@puzzlesecret.com</a><a href="/privacy">Privacy</a>
         </nav>
+        <details class="voice-info">
+          <summary>Voice input</summary>
+          <p id="micHelp">Your browser may use a speech service to turn your voice into text. Check the text before submitting.</p>
+        </details>
         <p class="fine">Sudoku with a Secret · Volume 1 — the vaults are bonus treasure, not a prize of chance.</p>
         <p class="fine disclosure">As an Amazon Associate we earn from qualifying purchases.</p>
       </footer>
@@ -657,7 +655,7 @@ const HOME_LD = {
         else return speakKeeper(text);
       }
       document.getElementById('replayKeeper').addEventListener('click', () => {
-        stopMicrophone('Microphone stopped for Keeper playback.');
+        stopMicrophone(); micStatus.textContent = '';
         visitorStarted = true;
         if (muted) { setMuted(false); syncSoundIcon(); }
         speakKeeper(lastCaption);
@@ -715,7 +713,7 @@ const HOME_LD = {
       syncSoundIcon();   // header chip and the speaker under the button start in agreement
       // URL review hooks never start audio: sound requires a visitor gesture.
       st?.addEventListener('click', () => {
-        if (voiceInput && voiceInput.active) { stopMicrophone(); micStatus.textContent = 'Microphone stopped while you change sound.'; }
+        if (voiceInput && voiceInput.active) { stopMicrophone(); micStatus.textContent = ''; }
         initAudio(); resumeAudio();
         setMuted(!muted);
         if (!muted) startAmbient();  // turning sound on starts the ambient bed
@@ -911,15 +909,6 @@ const HOME_LD = {
         scene.classList.add('live');
         setTimeout(() => { if (!document.hidden) openTheDoor('I', q.get('stay') === '1'); }, 700);
       }
-      // A returning solver need not prove the word twice: the passport record opens the way.
-      try {
-        const v = JSON.parse(localStorage.getItem('ps_vaults_v1') || '{}');
-        const opened = ['I', 'II', 'III', 'IV'].filter((a) => v && v[a]);
-        if (opened.length) {
-          const txt = opened.length === 1 ? 'The first door remembers you.' : `${opened.length} doors remember you.`;
-          document.querySelectorAll('.remembered').forEach((el) => { el.hidden = false; el.querySelector('.rem-txt').textContent = txt; });
-        }
-      } catch (e) { /* private mode — the door simply asks again */ }
       let requestController = null;
       async function tryWord() {
         if (submitting || opening) return;
@@ -946,7 +935,7 @@ const HOME_LD = {
           const data = await res.json();
           if (controller.signal.aborted || document.hidden) return;
           if (data.ok && !['I', 'II', 'III', 'IV', 'G'].includes(data.act)) {
-            entryStatus.textContent = 'This door is not available here yet. Use Quiet entry or your book’s help.'; return;
+            entryStatus.textContent = 'This door is not available yet. See Help with my book.'; return;
           }
           if (data.ok) { entryStatus.textContent = data.act === 'G' ? 'The cover’s word was true. The Keeper’s Gallery is opening…' : 'The word was true. The vault is opening…'; onCorrect(data); }
           else { entryStatus.textContent = 'That word did not open the vault. Check it and offer it again.'; onWrong(); wordInput.focus(); }
@@ -971,7 +960,7 @@ const HOME_LD = {
 
       // Shared by this door and /start (including Gift entry).
       let entryVoiceRun = 0;
-      const voiceInput = window.psWordMicrophone({ inputId: 'wordInput', buttonId: 'micBtn', statusId: 'micStatus', autoOnFocus: false, beforeStart: silenceAll, isBusy: () => submitting || opening });
+      const voiceInput = window.psWordMicrophone({ inputId: 'wordInput', buttonId: 'micBtn', statusId: 'micStatus', compactStatus: true, autoOnFocus: false, beforeStart: silenceAll, isBusy: () => submitting || opening });
       function stopMicrophone(message) { entryVoiceRun++; if (voiceInput) voiceInput.stop(message); }
       function stopEntryActivity() {
         stopMicrophone(); if (requestController) requestController.abort('page-hidden');
@@ -1023,12 +1012,21 @@ const HOME_LD = {
       .word-input[aria-invalid="true"] { border-color: #f2b6c6; }
       .word-entry .word-submit { margin: 0; letter-spacing: .08em; font-size: 12px; padding: 0 18px; }
       button:disabled { opacity: .6; cursor: default; }
-      .voice-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 14px; }
-      .voice-tools > * { min-height: 44px; display: inline-flex; align-items: center; }
+      .entry-sr, #micStatus[data-routine="true"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+      .voice-info { max-width: 36ch; margin: 0 auto; font-size: 15px; color: #b8af99; }
+      .voice-info summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+      .voice-info summary::before { content: '+'; margin-right: 6px; }
+      .voice-info[open] summary::before { content: '−'; }
+      .voice-info summary { list-style: none; }
+      .voice-info summary::-webkit-details-marker { display: none; }
+      .voice-info summary:focus-visible { outline: 2px solid #ffd47a; outline-offset: 2px; }
+      .voice-info p { margin: 0 0 10px; line-height: 1.5; text-align: left; }
+      .keeper-replay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid #b98f5266; border-radius: 50%; color: #d8af60; background: transparent; cursor: pointer; }
+      .keeper-replay:hover { background: #d8af601a; border-color: #d8af60; }
+      .scene.live .hero-book, .scene.live .pin-find, .scene.live .review-ask { display: none; }
       .entry-status { color: #f2e9d6; max-width: 46ch; margin-top: 12px; font-size: 17px; }
       .entry-status:empty, #audioStatus:empty, #micStatus:empty { display: none; }
       .entry-continue { display: inline-flex; min-height: 48px; align-items: center; padding: 10px 18px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold-hi); }
-      #micHelp { max-width: 48ch; }
       .entry-hint { color: #b8af99 !important; }
       @media (max-width: 720px) {
         .word-entry .word-submit { flex-basis: 100%; justify-content: center; }
@@ -1157,8 +1155,6 @@ const HOME_LD = {
       @keyframes seamdim { 25% { opacity: .12; filter: brightness(.5); } }
       .tile.lit { animation: tilelit .5s ease-out; }
       @keyframes tilelit { 0% { box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 0 rgba(246,178,60,.7); } 100% { box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 22px 4px rgba(246,178,60,0); } }
-      .remembered { color: var(--ash); }
-      .remembered .rem-link { color: var(--gold-hi); border-bottom: 1px solid rgba(246,178,60,.45); }
       .scene.live .door-layer { filter: brightness(1.04) saturate(1.03); }
       .door::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 60% at 50% 46%, transparent, rgba(6,6,9,.72)); transition: opacity 1.2s ease; }
       .scene.live .door::after { opacity: .4; }
@@ -1242,9 +1238,6 @@ const HOME_LD = {
         .console .side a { padding-top: 3px; margin-bottom: 3px; }
       }
       /* a quiet switch, not a second call to action: ash text, only the speaker glows while sound is on */
-      .entry-options { display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin:12px 0 0;font-size:14px; }
-      .entry-options button { font:inherit;cursor:pointer; }
-      .entry-options :focus-visible { outline:2px solid var(--gold-hi);outline-offset:4px; }
       .enter-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
       .enter-row .enter { margin-top: 0; }
       .enter span { white-space: nowrap; }      /* "Enter the Vault" stays on one line beside the speaker */
@@ -1265,9 +1258,12 @@ const HOME_LD = {
       .linklike:hover { color: var(--gold-hi); }
 
       /* LIVE block */
-      .liveblock { display: none; flex-direction: column; align-items: center; gap: 22px; }
+      .liveblock { display: none; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 12px; width: 100%; max-width: 480px; }
       .scene.live .pre-only { display: none; }
-      .scene.live .liveblock { display: flex; animation: rise-in .9s cubic-bezier(.2,.7,.2,1) both; }
+      .scene.live .liveblock { display: grid; animation: rise-in .9s cubic-bezier(.2,.7,.2,1) both; }
+      .liveblock > .caption { justify-self: start; width: auto; max-width: 100%; min-width: 0; text-align: left; min-height: 0; }
+      .liveblock > .caption p { text-align: left; }
+      .liveblock > .slot { grid-column: 1 / -1; }
       .caption { max-width: 40ch; min-height: 3em; }
       .cc-tag { font-family: var(--display); font-size: 9.5px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); opacity: .85; }
       .caption p { margin-top: 8px; font-style: italic; font-size: clamp(16px, 2.2vw, 21px); color: var(--ivory); line-height: 1.42; text-shadow: 0 2px 20px #000; }
@@ -1317,8 +1313,19 @@ const HOME_LD = {
       .ra-x:focus-visible, .ra-link:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
       @media (max-width: 480px) { .review-ask { margin: 4px 16px 10px; width: auto; } .ra-text, .ra-foot { font-size: 14px; } }
       /* contain: inline-size, or the open box's long label widens the whole phone console past the screen */
-      .pin-find { margin: 2px auto 0; width: 100%; max-width: 460px; padding: 0 16px; box-sizing: border-box; text-align: center; contain: inline-size; }
-      .pin-find .lookup { margin-top: 6px; padding: 12px 14px; text-align: left; }
+      .pin-find { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 12px; margin: 2px auto 0; width: 100%; max-width: 600px; box-sizing: border-box; text-align: center; container: game-options / inline-size; }
+      .pin-find .lookup { min-width: 0; margin: 0; padding: 12px 14px; text-align: left; }
+      #gameCode .lookup { margin: 0; }
+      .pin-find .lk-in { min-height: 44px; box-sizing: border-box; }
+      .arcade-button { display: inline-flex; align-items: center; justify-content: center; align-self: center; justify-self: end; gap: 9px; width: 180px; min-height: 58px; padding: 9px 12px; box-sizing: border-box; border: 1px solid #c29452; border-radius: 8px; background: linear-gradient(180deg, #5a4427, #302418); color: #fff0cf; box-shadow: inset 0 1px 0 #ffffff26, 0 3px 0 #24190e, 0 7px 14px #0009; font: 600 16px/1.25 var(--serif); text-align: left; cursor: pointer; }
+      .arcade-button svg { flex: none; }
+      .arcade-button:hover { background: linear-gradient(180deg, #6a502e, #3c2d1d); border-color: #e1b46c; box-shadow: inset 0 1px 0 #ffffff33, 0 3px 0 #24190e, 0 8px 18px #000b; }
+      .arcade-button:active { background: #302418; transform: translateY(2px); box-shadow: inset 0 2px 4px #0005, 0 1px 0 #24190e, 0 3px 7px #0008; }
+      @container game-options (max-width: 500px) {
+        .pin-find > * { grid-column: 1 / -1; }
+        .arcade-button { justify-self: center; width: auto; max-width: 100%; min-height: 48px; padding: 10px 16px; }
+        .arcade-button br { display: none; }
+      }
       .pin-find .lk-msg:empty { display: none; }
       /* full-height numerals: in this serif an old-style 0 reads as a letter o ("Mo13") */
       .pin-find, .daily-word-pre, .daily-word { font-variant-numeric: lining-nums; }

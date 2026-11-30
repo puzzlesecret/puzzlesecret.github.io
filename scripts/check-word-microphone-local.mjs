@@ -88,6 +88,28 @@ hidden.listeners.visibilitychange(); hidden.document.hidden = false; hidden.cont
 verify(!hidden.control.active);
 unsupported.control.start(); verify(!unsupported.control.active);
 console.log(JSON.stringify({ ok: true, totalChecks: checks, automaticLifecycle: 'mocked', hardwareMicrophone: 'not tested' }));
+
+// The compact homepage suppresses idle chatter, never errors or transcript review.
+const compact = setup(FakeRecognition, true, { compactStatus: true });
+const compactStatus = compact.elements.get('status');
+compact.elements.get('button').click(); instances.at(-1).onstart();
+verify(compactStatus.dataset.routine === 'true' && compactStatus.textContent.includes('Listening'));
+instances.at(-1).onerror({ error: 'not-allowed' });
+verify(compactStatus.dataset.routine === 'false' && compactStatus.textContent.includes('blocked'));
+compact.elements.get('button').click();
+instances.at(-1).onresult({ results: [[{ transcript: 'SYNTHETIC' }]] });
+verify(compactStatus.dataset.routine === 'false' && compactStatus.textContent === 'Check the text, then offer your word.');
+compact.elements.get('button').click(); instances.at(-1).onerror({ error: 'network' });
+verify(compactStatus.dataset.routine === 'false' && compactStatus.textContent.includes('connect'));
+compact.elements.get('button').click(); compact.elements.get('button').click();
+verify(compactStatus.dataset.routine === 'true');
+console.log(JSON.stringify({ ok: true, totalChecks: checks, compactFeedback: 'mocked' }));
+for (const [recognition, secure] of [[null, true], [FakeRecognition, false]]) {
+  const unavailableCompact = setup(recognition, secure, { compactStatus: true });
+  verify(unavailableCompact.elements.get('button').disabled);
+  verify(unavailableCompact.elements.get('status').dataset.routine === 'false');
+  verify(unavailableCompact.elements.get('status').textContent === 'Voice input unavailable here. Type your word.');
+}
 // Independent-review regressions: cancellation of a pending permission lookup.
 for (const action of ['typing-clear', 'hidden-return', 'pagehide']) {
   const pendingState = setup(FakeRecognition);
