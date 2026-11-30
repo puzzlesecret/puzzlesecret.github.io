@@ -1,0 +1,68 @@
+/* Shared paper finish for the room forms. */
+#draft.vbook .scrap-wrap { width:min(620px,94vw); }
+#draft.vbook .scrap-wrap>.scrap {
+  isolation:isolate; clip-path:none; padding:28px 30px 24px 38px;
+  border:1px solid #ad956b; border-radius:3px 6px 5px 2px;
+  background-color:#e7dbc2;
+  background-image:url('/art/linen-paper.svg'),radial-gradient(ellipse at 30% 15%,#fff8e545,#b89b5f12 70%,#8065341a),url('/art/linen-fibre.svg');
+  background-position:center top; background-size:100% auto,100% 100%,180px 180px; background-repeat:no-repeat,no-repeat,repeat;
+  box-shadow:inset 5px 0 12px #70553229,inset -2px 0 4px #fff8e878,0 2px 0 #c2aa80,0 5px 0 #89714f,0 20px 50px #0009;
+  color:#322a20;
+}
+#draft.vbook .scrap-wrap>.scrap::before {
+  inset:0; opacity:1; z-index:-1; border-radius:inherit;
+  background:linear-gradient(90deg,#7a60383d 0,transparent 13px,transparent calc(100% - 5px),#9e805828),linear-gradient(0deg,#90734618,transparent 12%,transparent 92%,#987a4920);
+}
+#draft.vbook .scrap-wrap>.scrap::after { content:''; position:absolute; left:15px; top:16px; bottom:16px; border-left:1px solid #8d75532e; pointer-events:none; }
+#draft.vbook .scrap-kick { color:#65523a; font-size:12px; letter-spacing:.18em; }
+#draft.vbook .scrap-say { max-width:49ch; margin:10px auto; font-size:17px; line-height:1.35; color:#3c3123; }
+#draft.vbook .scrap-text:empty { display:none; }
+.vbook .vb { margin-top:0; }
+.vbook [hidden] { display:none!important; }
+.vbook .vb-read { display:block; min-height:44px; margin:0 auto 4px; padding:6px 12px; border:0; background:none; color:#57402d; font:600 16px/1.3 Georgia,serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.vbook .vb-note { margin:0 0 12px; font-size:14px; line-height:1.35; color:#65523a; }
+.vb-fields { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); align-items:end; gap:10px 14px; }
+.vb-field { min-width:0; }
+.vb-field-initials { grid-column:span 3; }.vb-field-country { grid-column:span 9; }
+.vb-field-region { grid-column:span 5; }.vb-field-city { grid-column:span 7; }
+.vb-fields:has(#vbRegWrap[hidden]) .vb-field-city { grid-column:1/-1; }
+.vbook .vb-l { margin:0 0 4px; font:600 14px/1.25 Georgia,serif; text-transform:none; letter-spacing:0; color:#57402d; }
+.vbook .vb-opt { font:italic 12px/1.2 Georgia,serif; display:block; }
+.vbook .vb-in { min-height:44px; padding:8px 10px; border:1px solid #65523a; border-radius:3px; background:#fff9ea9e; color:#322a20; font:16px/1.35 Georgia,serif; box-shadow:inset 0 1px 3px #7b624318; }
+.vbook #vbIni { width:100%; max-width:5.5em; }
+.vbook .vb-field-city { position:relative; }
+.vbook .vb-sug { position:relative; z-index:2; }
+.vbook .vb-preview:empty,.vbook .vb-msg:empty { display:none; }
+.vbook .vb-preview { margin:10px 0 0; min-height:0; }
+.vbook .vb-btns { margin-top:14px; justify-content:flex-start; gap:8px; }
+.vbook .vb-btns .ghost-btn { width:auto; min-width:110px; min-height:44px; padding:8px 16px; margin:0; }
+.vbook .vb-btns .vb-sign { background:#57402d; border-color:#57402d; color:#fff4df; box-shadow:0 2px 3px #57402d26,inset 0 1px #ffffff24; }
+.vbook .vb-visitors { margin-top:24px; padding-top:18px; border-top:1px solid #8e77534d; scroll-margin-top:18px; }
+.vbook .vb-section-title { font:500 26px/1.2 'Cormorant Garamond',Georgia,serif; margin:0; color:#3c3123; text-align:left; }
+.vbook .vb-count { margin:5px 0 12px; text-align:left; font:italic 14px/1.3 Georgia,serif; letter-spacing:0; color:#65523a; }
+.vbook .vb-list { border:0; }
+.vbook .vb-list li { padding:11px 2px; border-bottom:1px solid #8e775333; color:#322a20; font:16px/1.45 Georgia,serif; }
+.vbook .vb-list li b { font-size:14px; }
+.vbook .vb-list li i { display:block; margin-left:0; margin-top:3px; font-size:13px; color:#65523a; }
+.vbook .vb-list li.you { background:#ad88551f; }
+.vbook .vb-page-status { font:14px/1.4 Georgia,serif; color:#65523a; margin:12px 0; }
+.vbook .vb-pages { display:flex; flex-wrap:wrap; gap:8px; }
+.vbook .vb-pages .ghost-btn { width:auto; min-height:44px; margin:0; padding:8px 14px; }
+.vbook button:focus-visible,.vbook input:focus-visible,.vbook select:focus-visible,.vbook .vb-section-title:focus-visible { outline:2px solid #57402d; outline-offset:3px; }
+.vbook .vb-credit { color:#65523a; margin-top:20px; }
+/* The separate cellar register is paper too; it keeps its own signing rules. */
+.rk-dialog .rk-register { background:#e7dbc2 url('/art/linen-paper.svg') center/cover no-repeat; background-image:url('/art/linen-paper.svg'),url('/art/linen-fibre.svg'); background-size:cover,180px 180px; background-repeat:no-repeat,repeat; border:1px solid #ad956b; border-radius:3px; padding:18px 20px; color:#322a20; box-shadow:inset 4px 0 9px #70553224,0 3px 0 #89714f,0 9px 20px #0004; }
+.rk-dialog .rk-register h3 { color:#3c3123; }
+.rk-dialog .rk-register p,.rk-dialog .rk-register label { color:#57402d; }
+.rk-dialog .rk-register input { max-width:6rem; min-height:44px; background:#fff9ead9; border:1px solid #65523a; color:#322a20; }
+.rk-dialog .rk-register button { min-height:44px; background:#57402d; color:#fff4df; border-color:#57402d; }
+/* The stone wall keeps its material; its shared initials field is compact too. */
+#carvebox #cbInput { width:8.5em; max-width:100%; min-height:44px; font-size:22px; letter-spacing:.3em; padding:8px 10px; }
+@media(max-width:480px) {
+  #draft.vbook .scrap-wrap>.scrap { padding:22px 18px 20px 25px; }
+  #draft.vbook .scrap-wrap>.scrap::after { left:9px; }
+  .vb-fields { gap:10px; }.vb-field-initials { grid-column:span 4; }.vb-field-country { grid-column:span 8; }
+  .vb-field-region,.vb-field-city { grid-column:1/-1; }
+  .vbook .vb-opt { display:inline; }
+  .vbook .vb-section-title { font-size:24px; }
+}

@@ -22,13 +22,13 @@ const page = (offset, extra = {}) => ({ ok: true, status: 200, json: async () =>
 responses.push(page(0)); await vm.runInContext('vbLoadPage(0, true)', context);
 assert.equal(requests[0], '/api/visitors?limit=10');
 assert.equal(elements.get('vbList').children.length, 10);
-assert.match(elements.get('vbPageStatus').textContent, /1–10 of 53 latest available signatures \(100 signed in all\).*Page 1 of 6/);
+assert.match(elements.get('vbPageStatus').textContent, /1–10 of 53 latest available signatures \(100 signed in all\)/);
 assert.equal(elements.get('vbOwn').hidden, false);
 assert.equal(elements.get('vbOwnList').children.length, 1);
 assert.equal(state.entries[0].i, 'GLOBE');
 responses.push(page(10)); await vm.runInContext("vbLoadPage('v1.10')", context);
 assert.match(requests.at(-1), /snapshot=stable&cursor=v1.10/);
-assert.match(elements.get('vbPageStatus').textContent, /11–20.*Page 2 of 6/);
+assert.match(elements.get('vbPageStatus').textContent, /11–20/);
 responses.push(new Error('offline')); await vm.runInContext("vbLoadPage('v1.20')", context);
 assert.equal(state.offset, 10); assert.equal(elements.get('vbRetry').hidden, false);
 assert.equal(elements.get('vbList').children.length, 10);
@@ -37,7 +37,7 @@ await vm.runInContext("vbLoadPage('v1.20')", context);
 assert.equal(requests.at(-1), '/api/visitors?limit=10'); assert.match(elements.get('vbPageStatus').textContent, /book changed/);
 responses.push(page(50, { entries: [{ i: 'ME' }, { i: '51' }, { i: '52' }], nextCursor: null }));
 await vm.runInContext("vbLoadPage('v1.50')", context);
-assert.match(elements.get('vbPageStatus').textContent, /51–53.*Page 6 of 6/);
+assert.match(elements.get('vbPageStatus').textContent, /51–53/);
 assert.equal(elements.get('vbOlder').disabled, true); assert.equal(elements.get('vbOwn').hidden, true);
 responses.push(page(0, { entries: [], total: 0, availableTotal: 0, nextCursor: null }));
 await vm.runInContext('vbLoadPage(0, true)', context);
@@ -91,3 +91,28 @@ assert.match(astro, /\.room-panel\[id\].*top: max\(66px/);
 assert.match(astro, /id="wbMicStatus".*role="status"/);
 assert.ok(astro.indexOf('src="/js/word-microphone.js"') < astro.indexOf('<FlatVault />'));
 console.log('Deferred-request regressions passed: newest page wins, late globe summary preserves count, unavailable archive copy, reserved header scroll lane, and shared room microphone wiring.');
+
+// A continuous book retains every row, including entries beyond the legacy globe's150.
+const longPage = (offset) => page(offset, {
+  total: 203, availableTotal: 203,
+  entries: Array.from({ length: Math.min(10,203-offset) },(_,i)=>({i:String(offset+i)})),
+  nextCursor: offset+10<203 ? 'v1.'+(offset+10) : null,
+});
+responses.push(longPage(0)); await vm.runInContext('vbLoadPage(0,true)',context);
+const firstInk = elements.get('vbList').children[0];
+for(let offset=10;offset<203;offset+=10){
+  responses.push(longPage(offset));
+  await vm.runInContext(`vbLoadPage('v1.${offset}',false,'',true)`,context);
+}
+assert.equal(elements.get('vbList').children.length,203);
+assert.equal(elements.get('vbList').children[0],firstInk,'Appending must preserve earlier DOM rows/reading position');
+assert.equal(state.readEntries.length,203); assert.match(elements.get('vbPageStatus').textContent,/All 203 signatures/);
+assert.equal(elements.get('vbOlder').hidden,true);
+responses.push(longPage(0));await vm.runInContext('vbLoadPage(0,true)',context);
+responses.push(new Error('offline'));await vm.runInContext("vbLoadPage('v1.10',false,'',true)",context);
+assert.equal(state.readEntries.length,10);assert.equal(state.retryAppend,true);
+responses.push(longPage(10));await elements.get('vbRetry').listeners.click();
+assert.equal(state.readEntries.length,20);assert.equal(elements.get('vbList').children.length,20);
+responses.push(page(20,{nextCursor:'v1.20'}));await vm.runInContext("vbLoadPage('v1.20',false,'',true)",context);
+assert.equal(state.readEntries.length,20);assert.equal(elements.get('vbRetry').hidden,false,'Nonadvancing cursor must stop automatic loading');
+console.log('PASS continuous visitor archive: all203 rows, stable earlier DOM, append retry, exhausted cursor and nonadvancing-cursor guard.');
