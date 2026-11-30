@@ -3290,7 +3290,7 @@ const vbCc = document.getElementById('vbCc'), vbCity = document.getElementById('
 const vbReg = document.getElementById('vbReg'), vbRegWrap = document.getElementById('vbRegWrap'), vbRegL = document.getElementById('vbRegL');
 const vbMsg = document.getElementById('vbMsg'), vbCount = document.getElementById('vbCount'), vbList = document.getElementById('vbList');
 const vbPreview = document.getElementById('vbPreview');
-const vbState = { pageEntries: null, pageTotal: 0, offset: 0, snapshot: '', nextCursor: null, prevCursor: null, loading: false, pageError: '', request: 0, entries: null, total: 0, you: '', place: '', data: {}, codes: null, sending: false, opts: [], active: -1 };
+const vbState = { pageEntries: null, readEntries: [], readOffset: 0, pageTotal: 0, offset: 0, snapshot: '', nextCursor: null, prevCursor: null, loading: false, pageError: '', request: 0, entries: null, total: 0, you: '', place: '', data: {}, codes: null, sending: false, opts: [], active: -1 };
 let ccName = (cc) => cc;
 try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); ccName = (cc) => { try { return dn.of(cc) || cc; } catch (e) { return cc; } }; } catch (e) { /* old browser: codes */ }
 const ccShort = (cc) => (cc === 'US' ? 'USA' : cc === 'GB' ? 'UK' : ccName(cc));
@@ -3316,26 +3316,31 @@ function vbRow(e, mine) {
 const vbNewer = document.getElementById('vbNewer'), vbOlder = document.getElementById('vbOlder');
 const vbPageStatus = document.getElementById('vbPageStatus'), vbRetry = document.getElementById('vbRetry');
 function vbRender() {
-  vbList.textContent = '';
   const mine = study.signed && study.signed.i ? study.signed : null;
-  const rows = Array.isArray(vbState.pageEntries) ? vbState.pageEntries.slice(0, 10) : [];
-  rows.forEach((e) => vbList.appendChild(vbRow(e, vbSame(e, mine))));
-  vbList.start = vbState.offset + 1;
+  const rows = vbState.readEntries || vbState.pageEntries || [];
+  const rendered = vbState.renderedEntries || [];
+  const appendable = rendered.length <= rows.length && rendered.every((e, i) => e === rows[i]);
+  if (!appendable) vbList.textContent = '';
+  rows.slice(appendable ? rendered.length : 0).forEach((e) => vbList.appendChild(vbRow(e, vbSame(e, mine))));
+  vbState.renderedEntries = rows.slice();
+  const readOffset = vbState.readOffset ?? vbState.offset;
+  vbList.start = readOffset + 1;
   const own = document.getElementById('vbOwn'), ownList = document.getElementById('vbOwnList');
   ownList.textContent = ''; own.hidden = !mine || rows.some((e) => vbSame(e, mine));
   if (!own.hidden) ownList.appendChild(vbRow(mine, true));
   vbCount.textContent = vbState.total ? vbState.total + ' visitors have signed' : 'The Visitors’ Book';
   vbList.setAttribute('aria-busy', String(vbState.loading));
-  const n = vbState.pageTotal, first = rows.length ? vbState.offset + 1 : 0;
+  const n = vbState.pageTotal, first = rows.length ? readOffset + 1 : 0;
   const available = vbState.total > n ? ' latest available signatures (' + vbState.total + ' signed in all)' : ' signatures';
   vbPageStatus.textContent = vbState.loading ? 'Opening the page…' : vbState.pageError || (n
-    ? first + '–' + (vbState.offset + rows.length) + ' of ' + n + available + ' · Page ' + (Math.floor(vbState.offset / 10) + 1) + ' of ' + Math.ceil(n / 10)
+    ? (vbState.nextCursor === null && first === 1 ? 'All ' + rows.length + (vbState.total > n ? ' available signatures are shown (' + vbState.total + ' signed in all).' : ' signatures are shown.') : 'Showing ' + first + '–' + (readOffset + rows.length) + ' of ' + n + available + '. Scroll to read more.')
     : vbState.pageEntries === null ? 'Opening the book…' : vbState.total > 0 ? 'No signatures are currently available to read.' : 'Nobody has signed yet. Be the first.');
   vbNewer.disabled = vbState.loading || vbState.prevCursor === null;
   vbOlder.disabled = vbState.loading || vbState.nextCursor === null;
+  vbOlder.hidden = vbState.nextCursor === null && !vbState.loading;
   vbRetry.hidden = !vbState.pageError;
 }
-async function vbLoadPage(cursor = 0, reset = false, notice = '') {
+async function vbLoadPage(cursor = 0, reset = false, notice = '', append = false) {
   const request = ++vbState.request;
   vbState.loading = true; vbState.pageError = ''; vbRender();
   const params = new URLSearchParams({ limit: '10' });
@@ -3350,20 +3355,33 @@ async function vbLoadPage(cursor = 0, reset = false, notice = '') {
       vbState.snapshot = ''; return vbLoadPage(0, true, 'The book changed. Showing the newest page. ');
     }
     if (!r.ok || !d || !d.ok || !Array.isArray(d.entries)) throw new Error('page');
+    if (d.nextCursor !== null && d.nextCursor !== undefined && (!d.entries.length || d.nextCursor === cursor)) throw new Error('cursor');
     vbState.pageEntries = d.entries.slice(0, 10); vbState.pageTotal = Number(d.availableTotal) || 0;
+    if (append && !reset && vbState.readEntries) vbState.readEntries = vbState.readEntries.concat(vbState.pageEntries);
+    else { vbState.readEntries = vbState.pageEntries.slice(); vbState.readOffset = Number(d.offset) || 0; }
     vbState.total = Math.max(Number(d.total) || 0, vbState.pageTotal); vbState.offset = Number(d.offset) || 0;
     vbState.snapshot = d.snapshot || ''; vbState.nextCursor = d.nextCursor ?? null; vbState.prevCursor = d.prevCursor ?? null;
     vbState.pageError = ''; vbState.loading = false; vbRender();
     if (notice) vbPageStatus.textContent = notice + vbPageStatus.textContent;
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(vbAutoMore);
   } catch (e) {
     if (request !== vbState.request) return;
     vbState.loading = false; vbState.pageError = 'This page could not be opened. Your place is kept. Try again when you have signal.';
-    vbState.retryCursor = cursor; vbState.retryReset = reset; vbRender();
+    vbState.retryCursor = cursor; vbState.retryReset = reset; vbState.retryAppend = append; vbRender();
   }
 }
 vbNewer.addEventListener('click', () => { if (!vbState.loading && vbState.prevCursor !== null) vbLoadPage(vbState.prevCursor); });
-vbOlder.addEventListener('click', () => { if (!vbState.loading && vbState.nextCursor !== null) vbLoadPage(vbState.nextCursor); });
-vbRetry.addEventListener('click', () => vbLoadPage(vbState.retryCursor ?? 0, !!vbState.retryReset));
+vbOlder.addEventListener('click', () => { if (!vbState.loading && vbState.nextCursor !== null) vbLoadPage(vbState.nextCursor, false, '', true); });
+vbRetry.addEventListener('click', () => vbLoadPage(vbState.retryCursor ?? 0, !!vbState.retryReset, '', !!vbState.retryAppend));
+function vbAutoMore() {
+  if (draftEl.hidden || !draftEl.classList.contains('vbook') || vbState.loading || vbState.pageError || vbState.nextCursor === null) return;
+  const button = vbOlder.getBoundingClientRect(), root = draftEl.getBoundingClientRect();
+  if (button.top <= root.bottom + 120 && button.bottom >= root.top) vbLoadPage(vbState.nextCursor, false, '', true);
+}
+if (typeof IntersectionObserver !== 'undefined') {
+  const observer = new IntersectionObserver(() => vbAutoMore(), { root: draftEl, rootMargin: '120px 0px' });
+  observer.observe(vbOlder);
+}
 async function vbLoad() {
   try {
     // Keep the full legacy summary for globe pins; a ten-row reading page is never its data source.
@@ -3562,14 +3580,14 @@ function globeAddPin(lat, lon, mat, data) {
 // each room's own wording for the visitors' book (Dan, 2026-11-14: one shared book, read in both rooms)
 const VB_COPY = BOOK_ROOM ? {
   where: 'on the little table by the globe',
-  note: 'Optional. Initials and your area only, never your name or address. Everyone who visits can read it. Under 13? Ask a grown-up first.',
-  open: 'Sign my visitors’ book if you like. Everyone who visits my study, here and in PinPoint’s room, can read it.',
+  note: 'Optional and public. Initials and general area only, never your name or address. Under 13? Ask a grown-up first.',
+  open: 'Leave a few initials in the book, if you like.',
   signed: 'You have signed my visitors’ book. Thank you for visiting.',
   done: 'Signed, and in ink. Thank you for visiting my study.',
   skip: 'As you like. The book will keep.',
 } : {
   where: 'on the desk',
-  note: 'Optional, and not part of your find. Initials and your area only, never your name or address. Everyone who visits can read it.',
+  note: 'Optional and public; not part of your find. Initials and general area only, never your name or address. Under 13? Ask a grown-up first.',
   done: 'Signed, and in ink. My thanks for the find. Now go and sign the real log, out where the note says.',
   skip: 'As you like. My thanks for the find. Now go and sign the real log, out where the note says.',
 };
@@ -3692,6 +3710,11 @@ function openGlobeView() {
   })).catch(() => { gvOpen = false; showCaption('The globe sticks on its axis. Try again in a moment.', 3500); });
 }
 function vbSetNote() { const el = document.querySelector('#vbForm .vb-note'); if (el) el.textContent = VB_COPY.note; }
+document.getElementById('vbRead').addEventListener('click', () => {
+  const title = document.getElementById('vbVisitorsTitle');
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' });
+});
 // the book study's visitors' book, on the side table by the globe: anyone who reached Vault I may sign it
 function openVisitorsBook() {
   goThen(1.9, 2.7, () => {

@@ -52,6 +52,7 @@ import Analytics from '@vercel/analytics/astro';
   <!-- Self-hosted fonts (the FAQ promises zero external font tracking - keep it true). -->
   <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/rock-vault.css" />
+  <link rel="stylesheet" href="/css/guestbook.css" />
   <script is:inline defer src="/js/cellar-catalog.js"></script>
   <script is:inline defer src="/js/rock-vault.js"></script>
     <link rel="stylesheet" href="/fonts/readability.css" />
@@ -178,19 +179,28 @@ import Analytics from '@vercel/analytics/astro';
              a country, a state/county where offered and optionally a town of 15,000+, all from lists — nothing typed freely. -->
         <div class="vb" id="vb" hidden>
           <button id="vbBackToPosition" class="ghost-btn" type="button" hidden>Back to coordinates</button>
+          <button id="vbRead" class="vb-read" type="button">Read all visitors ↓</button>
           <form class="vb-form" id="vbForm" autocomplete="off" hidden>
             <p class="vb-note">Optional, and not part of your find. Initials and your area only, never your name or address. Everyone who visits can read it.</p>
+            <div class="vb-fields">
+            <div class="vb-field vb-field-initials">
             <label class="vb-l" for="vbIni">Initials</label>
             <input class="vb-in" id="vbIni" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" />
+            </div>
+            <div class="vb-field vb-field-country">
             <label class="vb-l" for="vbCc">Country</label>
             <select class="vb-in" id="vbCc"><option value="">Choose your country…</option></select>
-            <div id="vbRegWrap" hidden>
+            </div>
+            <div class="vb-field vb-field-region" id="vbRegWrap" hidden>
               <label class="vb-l" for="vbReg" id="vbRegL">State</label>
               <select class="vb-in" id="vbReg"><option value="">Choose…</option></select>
             </div>
+            <div class="vb-field vb-field-city">
             <label class="vb-l" for="vbCity">Nearest town or city <span class="vb-opt">(optional, 15,000+ people)</span></label>
             <input class="vb-in" id="vbCity" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Start typing, then pick one" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vbSug" disabled />
             <ul class="vb-sug" id="vbSug" role="listbox" aria-label="Cities" hidden></ul>
+            </div>
+            </div>
             <p class="vb-preview" id="vbPreview" aria-live="polite"></p>
             <div class="vb-btns">
               <button class="ghost-btn vb-sign" id="vbSign" type="submit">Sign it</button>
@@ -198,15 +208,18 @@ import Analytics from '@vercel/analytics/astro';
             </div>
             <p class="vb-msg" id="vbMsg" aria-live="polite"></p>
           </form>
+          <section class="vb-visitors" aria-labelledby="vbVisitorsTitle">
+          <h2 class="vb-section-title" id="vbVisitorsTitle" tabindex="-1">Visitors to the study</h2>
           <p class="vb-count" id="vbCount"></p>
           <ol class="vb-list" id="vbList" aria-label="Visitors who signed" aria-live="off"></ol>
           <p class="vb-page-status" id="vbPageStatus" role="status" aria-live="polite"></p>
-          <nav class="vb-pages" aria-label="Visitors’ Book pages">
-            <button class="ghost-btn" id="vbNewer" type="button" disabled>← Newer</button>
-            <button class="ghost-btn" id="vbOlder" type="button" disabled>Older →</button>
+          <nav class="vb-pages" aria-label="More visitors">
+            <button class="ghost-btn" id="vbNewer" type="button" hidden disabled>← Newer</button>
+            <button class="ghost-btn" id="vbOlder" type="button" disabled>Show older signatures</button>
             <button class="ghost-btn" id="vbRetry" type="button" hidden>Try again</button>
           </nav>
           <div id="vbOwn" hidden><p class="vb-own-label">Your signature</p><ol class="vb-list" id="vbOwnList"></ol></div>
+          </section>
           <p class="vb-credit">Places: GeoNames, CC BY 4.0</p>
         </div>
       </div>

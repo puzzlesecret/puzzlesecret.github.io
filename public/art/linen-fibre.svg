@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".68 .19" numOctaves="3" seed="19" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".13"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+    <pattern id="weave" width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3M1 0v4" stroke="#fff8e8" stroke-opacity=".09" stroke-width=".4"/><path d="M0 3h3M2 0v4" stroke="#6a5738" stroke-opacity=".045" stroke-width=".35"/></pattern>
+  </defs>
+  <path fill="#e7dbc2" d="M0 0h180v180H0z" filter="url(#grain)"/>
+  <path fill="url(#weave)" d="M0 0h180v180H0z"/>
+</svg>

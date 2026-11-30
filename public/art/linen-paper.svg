@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="960" viewBox="0 0 640 960">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".68 .19" numOctaves="3" seed="19" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".13"/></feComponentTransfer>
+      <feBlend in2="SourceGraphic" mode="multiply"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="wrinkle"><feTurbulence type="fractalNoise" baseFrequency=".008 .011" numOctaves="2" seed="8" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="15"/><feGaussianBlur stdDeviation="2.1"/></filter>
+    <linearGradient id="paper" x2=".9" y2="1"><stop stop-color="#e7dbc2"/><stop offset=".19" stop-color="#f2e8d1"/><stop offset=".66" stop-color="#eaddbf"/><stop offset="1" stop-color="#e7dbc2"/></linearGradient>
+    <linearGradient id="fold"><stop stop-color="#846b41" stop-opacity="0"/><stop offset=".43" stop-color="#917448" stop-opacity=".16"/><stop offset=".5" stop-color="#fff7e2" stop-opacity=".6"/><stop offset=".57" stop-color="#a98c60" stop-opacity=".13"/><stop offset="1" stop-color="#846b41" stop-opacity="0"/></linearGradient>
+    <pattern id="fibre" width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3M1 0v4" stroke="#fff8e8" stroke-opacity=".09" stroke-width=".4"/><path d="M0 3h3M2 0v4" stroke="#6a5738" stroke-opacity=".045" stroke-width=".35"/></pattern>
+  </defs>
+  <path fill="url(#fold)" d="M-20 280 640 206v40L-20 315z" opacity=".25"/>
+  <path fill="url(#fold)" d="m380-20 35 980h-24L354-20z" opacity=".5"/>
+  <g fill="none" stroke-linecap="round" filter="url(#wrinkle)">
+    <path d="M-8 155 95 200 180 212 290 262M480-10 460 100 496 175 460 260M-15 575 120 562 195 595M638 420 548 470 515 565M285 972 314 866 300 798" stroke="#88704b" stroke-opacity=".075" stroke-width="5"/>
+    <path d="M-8 151 95 196 180 208 290 258M476-10 456 100 492 175 456 260M-15 571 120 558 195 591M638 416 548 466 515 561M281 972 310 866 296 798" stroke="#fff9e8" stroke-opacity=".18" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke-linecap="round" filter="url(#soft)">
+    <path d="m-20 710 220-18 160 17 300-26M20 70l80 11 30-32M530 880l50-40 70 10" stroke="#846b41" stroke-opacity=".12" stroke-width="5"/>
+    <path d="m-20 706 220-18 160 17 300-26M20 67l80 11 30-32M530 877l50-40 70 10" stroke="#fff9e8" stroke-opacity=".4" stroke-width="3"/>
+  </g>
+</svg>
