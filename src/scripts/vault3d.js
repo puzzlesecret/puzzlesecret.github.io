@@ -2135,12 +2135,26 @@ const VO = {
   page9:   { file: '/audio/vo/vo_page9.wav', text: 'If you are reading this, you did not simply solve my book. You searched it. That is the rarer thing, and this vault knows the difference.' },
   pagefinal:{ file: '/audio/vo/vo_pagefinal.wav', text: 'Nine pages, and you found every one. Most never look up from the grid. So here is the truth of it: the puzzles were never the secret. The looking was.' },
 };
-let currentVO = null, voGen = 0, capTimer = null;
+let currentVO = null, voGen = 0, capTimer = null, capFadeTimer = null;
+const captionHud = document.getElementById('hud');
+const captionBox = document.getElementById('caption');
+const sizeGalleryCaption = () => {
+  if (GALLERY) captionHud.style.setProperty('--caption-height', Math.ceil(captionBox.getBoundingClientRect().height) + 'px');
+};
+if (GALLERY) {
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sizeGalleryCaption).observe(captionBox);
+  else addEventListener('resize', sizeGalleryCaption);
+}
 function showCaption(text, holdMs = 5200) {
   capText.textContent = text;
   capText.classList.add('show');
+  clearTimeout(capFadeTimer);
+  if (GALLERY) { captionHud.classList.add('caption-active'); sizeGalleryCaption(); }
   clearTimeout(capTimer);
-  capTimer = setTimeout(() => capText.classList.remove('show'), holdMs);
+  capTimer = setTimeout(() => {
+    capText.classList.remove('show');
+    if (GALLERY) capFadeTimer = setTimeout(() => captionHud.classList.remove('caption-active'), 800);
+  }, holdMs);
 }
 // ONE voice only — the Keeper's recorded lines, preloaded and unlocked on the
 // first real tap so mobile autoplay rules can never block them. If a file

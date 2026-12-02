@@ -34,6 +34,14 @@ export function buildWinterForest({ THREE, scene, canvasTex }, completed) {
   const height = (x, depth) => 0.37 + 0.045 * Math.sin(x * 1.3 + depth * 0.4)
     + 0.035 * Math.sin(x * 2.1 - depth * 0.7) + Math.max(0, Math.abs(x) - 1.4) * 0.035;
   const pathX = depth => 0.18 + Math.sin(depth * 0.17) * 0.5;
+  // Follow the actual triangulated surface, not just its sampled height function.
+  // Otherwise a path triangle can dip into the ground between grid vertices.
+  const surfaceHeight = (x, depth) => {
+    const x0=Math.floor((x+35)/1.4)*1.4-35,d0=Math.floor(depth/1.5)*1.5;
+    const u=(x-x0)/1.4,v=(depth-d0)/1.5;
+    const a=height(x0,d0),b=height(x0+1.4,d0),c=height(x0+1.4,d0+1.5),d=height(x0,d0+1.5);
+    return u>=v ? a+(b-a)*u+(c-b)*v : a+(c-d)*u+(d-a)*v;
+  };
 
   // Snow rolls away from the sill into the trees, rather than filling half a postcard.
   const terrain = bag();
@@ -48,8 +56,8 @@ export function buildWinterForest({ THREE, scene, canvasTex }, completed) {
   const trail = bag();
   for (let d = 0; d < 15; d += 0.3) {
     const x = pathX(d), nx = pathX(d + 0.3), w = 0.38;
-    const p = [[x-w,height(x-w,d)+0.009,-d], [x+w,height(x+w,d)+0.009,-d],
-      [nx+w,height(nx+w,d+0.3)+0.009,-d-0.3], [nx-w,height(nx-w,d+0.3)+0.009,-d-0.3]];
+    const p = [[x-w,surfaceHeight(x-w,d)+0.015,-d], [x+w,surfaceHeight(x+w,d)+0.015,-d],
+      [nx+w,surfaceHeight(nx+w,d+0.3)+0.015,-d-0.3], [nx-w,surfaceHeight(nx-w,d+0.3)+0.015,-d-0.3]];
     tri(trail,p[0],p[2],p[1],'#a6bed2',d); tri(trail,p[0],p[3],p[2],'#a6bed2',d);
   }
   mesh(trail, 'Path through the nearby forest');
@@ -148,7 +156,7 @@ export function buildWinterForest({ THREE, scene, canvasTex }, completed) {
   for(let i=0;i<26;i++) {
     const d=.8+i*.46,x=pathX(d)+(i%2 ? .12 : -.12),f=new THREE.Mesh(sole,printMat);
     f.rotation.set(-Math.PI/2,0,(i%2 ? -.16 : .16));f.scale.set(.075,.14,1);
-    f.position.set(x,height(x,d)+.025,-d);f.raycast=()=>{};prints.add(f);
+    f.position.set(x,surfaceHeight(x,d)+.035,-d);f.raycast=()=>{};prints.add(f);
   }
 
   const flakeTex=canvasTex(64,64,(g,w,h)=>{
@@ -162,7 +170,7 @@ export function buildWinterForest({ THREE, scene, canvasTex }, completed) {
     for(let i=0;i<count;i++){pos[i*3]=(rand()-.5)*26;pos[i*3+1]=.4+rand()*13;pos[i*3+2]=-near-rand()*(far-near);speed[i]=.55+rand()*.8;}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
     const flakes=new THREE.Points(geo,new THREE.PointsMaterial({map:flakeTex,color:0xeaf5ff,size,sizeAttenuation:true,transparent:true,opacity,depthWrite:false,fog:false}));
-    flakes.name='Windblown snow';flakes.frustumCulled=false;flakes.raycast=()=>{};world.add(flakes);storms.push({flakes,pos,speed});
+    flakes.name='Windblown snow';flakes.frustumCulled=false;flakes.raycast=()=>{};world.add(flakes);storms.push({flakes,pos,speed,near,far});
   }
   // Thin edge frost sits behind the original timber frame; the centre remains clear.
   const frostTex=canvasTex(256,320,(g,w,h)=>{
@@ -185,10 +193,12 @@ export function buildWinterForest({ THREE, scene, canvasTex }, completed) {
       const step=Math.max(0,Math.min(.05,dt));time+=step;
       const gust=.9+.65*Math.sin(time*.47)+.3*Math.sin(time*1.13);
       for(const {tree,phase} of moving)tree.rotation.z=.008*Math.sin(time*.68+phase)+.006*gust;
-      for(const {flakes,pos,speed} of storms){
+      for(const {flakes,pos,speed,near,far} of storms){
         for(let i=0;i<speed.length;i++){
           const k=i*3;pos[k]+=step*(.65+gust)*speed[i];pos[k+1]-=step*(.75+speed[i]*.6);
           pos[k+2]+=step*.12*Math.sin(time*.34+i);
+          if(pos[k+2]>-near)pos[k+2]=-far+(pos[k+2]+near);
+          if(pos[k+2]<-far)pos[k+2]=-near-(-far-pos[k+2]);
           if(pos[k]>13)pos[k]=-13;
           if(pos[k+1]<.42)pos[k+1]=13.4;
         }
