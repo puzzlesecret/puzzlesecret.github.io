@@ -2350,6 +2350,8 @@ function globeGrab(e) {
   return true;
 }
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  // A secondary mouse button is a browser gesture, never a room tap or hold-walk.
+  if (e.button !== 0) return;
   if (globeGrab(e)) return;
   down = { x: e.clientX, y: e.clientY, t: performance.now(), yaw, pitch };
   dragging = false; holdWalk = false;
@@ -2399,6 +2401,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 });
 renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
   if (globe && globe.dragging) {
     const d = globe.dragging; globe.dragging = null;
     if (performance.now() - d.lastT > 120) globe.vel = 0;                // held still before letting go: no fling
@@ -2423,6 +2426,21 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const fhits = pick(e.clientX, e.clientY, walkFloors());
   if (fhits.length) moveTo(fhits[0].point.x, fhits[0].point.z);
   else if (round.on) roundMiss();
+});
+// The rendered canvas behaves like a game surface, not a downloadable picture.
+// Links, text fields and every other page element keep their normal browser menus.
+renderer.domElement.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  clearTimeout(holdTimer);
+  if (holdWalk) player.target.copy(player.pos);
+  down = null; dragging = false; holdWalk = false; walkRing.visible = false;
+  if (globe) { globe.dragging = null; globe.vel = 0; }
+});
+renderer.domElement.addEventListener('pointercancel', () => {
+  clearTimeout(holdTimer);
+  if (holdWalk) player.target.copy(player.pos);
+  down = null; dragging = false; holdWalk = false; walkRing.visible = false;
+  if (globe) { globe.dragging = null; globe.vel = 0; }
 });
 // The mouse wheel walks about 70% less than it did (Dan, 2026-11-15: "drop that down almost 70%"): one notch is 0.4 m
 // forward / 0.3 m back (was 1.3 / 1.0). Each step starts from where you stand, so steady scrolling glides at roughly

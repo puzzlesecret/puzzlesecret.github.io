@@ -426,6 +426,7 @@ import Analytics from '@vercel/analytics/astro';
     html, body { height: 100%; overflow: hidden; background: var(--ink); }
     body { font-family: 'Cormorant Garamond', serif; color: var(--parchment); }
     #stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #stage canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #stage::after { /* candlelit vignette — pulls every room toward the concept-art mood */
       content: ''; position: absolute; inset: 0; pointer-events: none;
       background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(8,3,0,0.5) 100%);
