@@ -3395,6 +3395,7 @@ function vbRender() {
   vbRetry.hidden = !vbState.pageError;
 }
 async function vbLoadPage(cursor = 0, reset = false, notice = '', append = false) {
+  vbState.retryRefresh = false;
   const request = ++vbState.request;
   vbState.loading = true; vbState.pageError = ''; vbRender();
   const params = new URLSearchParams({ limit: '10' });
@@ -3426,7 +3427,11 @@ async function vbLoadPage(cursor = 0, reset = false, notice = '', append = false
 }
 vbNewer.addEventListener('click', () => { if (!vbState.loading && vbState.prevCursor !== null) vbLoadPage(vbState.prevCursor); });
 vbOlder.addEventListener('click', () => { if (!vbState.loading && vbState.nextCursor !== null) vbLoadPage(vbState.nextCursor, false, '', true); });
-vbRetry.addEventListener('click', () => vbLoadPage(vbState.retryCursor ?? 0, !!vbState.retryReset, '', !!vbState.retryAppend));
+vbRetry.addEventListener('click', () => {
+  if (vbState.loading) return;
+  if (vbState.retryRefresh) return refreshReadBook();
+  return vbLoadPage(vbState.retryCursor ?? 0, !!vbState.retryReset, '', !!vbState.retryAppend);
+});
 function vbAutoMore() {
   if (draftEl.hidden || !draftEl.classList.contains('vbook') || vbState.loading || vbState.pageError || vbState.nextCursor === null) return;
   const button = vbOlder.getBoundingClientRect(), root = draftEl.getBoundingClientRect();
@@ -3437,13 +3442,15 @@ if (typeof IntersectionObserver !== 'undefined') {
   observer.observe(vbOlder);
 }
 async function vbLoad() {
+  const request = vbState.summaryRequest = (vbState.summaryRequest || 0) + 1;
   try {
     // Keep the full legacy summary for globe pins; a ten-row reading page is never its data source.
     const r = await fetch('/api/visitors', { cache: 'no-store' }); const d = await r.json();
+    if (request !== vbState.summaryRequest) return;
     if (d && /^[A-Z]{2}$/.test(d.you || '')) vbState.you = d.you;
-    if (r.ok && d && d.ok && Array.isArray(d.entries)) { vbState.entries = d.entries; if (vbState.pageEntries === null) vbState.total = Number(d.total) || d.entries.length; vbState.visits = (d.visits && typeof d.visits === 'object') ? d.visits : {}; vbState.site = (d.site && typeof d.site === 'object') ? d.site : {}; }
+    if (r.ok && d && d.ok && Array.isArray(d.entries)) { vbState.entries = d.entries; vbState.summarySnapshot = d.snapshot || ''; if (vbState.pageEntries === null) vbState.total = Number(d.total) || d.entries.length; vbState.visits = (d.visits && typeof d.visits === 'object') ? d.visits : {}; vbState.site = (d.site && typeof d.site === 'object') ? d.site : {}; }
     else if (vbState.entries === null) vbState.entries = false;
-  } catch (e) { if (vbState.entries === null) vbState.entries = false; }
+  } catch (e) { if (request !== vbState.summaryRequest) return; if (vbState.entries === null) vbState.entries = false; }
   if (vbState.pageEntries === null && !vbState.loading) await vbLoadPage(0, true); else vbRender();
   if (vbState.you && !vbCc.value && vbState.codes && vbState.codes.includes(vbState.you)) { vbCc.value = vbState.you; vbCcChanged(); }
 }
@@ -3635,10 +3642,10 @@ function globeAddPin(lat, lon, mat, data) {
 // each room's own wording for the visitors' book (Dan, 2026-11-14: one shared book, read in both rooms)
 const VB_COPY = BOOK_ROOM ? {
   where: 'on the little table by the globe',
-  note: 'Optional and public. Initials and general area only, never your name or address. Under 13? Ask a grown-up first.',
+  note: 'One visitors’ book, shared by the Gallery, Vault I and PinPoint. Optional and public. Initials and general area only, never your name or address. Under 13? Ask a grown-up first.',
   open: 'Leave a few initials in the book, if you like.',
   signed: 'You have signed my visitors’ book. Thank you for visiting.',
-  done: 'Signed, and in ink. Thank you for visiting my study.',
+  done: 'Signed, and in ink. Thank you for visiting my rooms.',
   skip: 'As you like. The book will keep.',
 } : {
   where: 'on the desk',
@@ -3817,13 +3824,13 @@ async function refreshReadBook() {
     vbState.pageEntries = rows.slice(0, 10); vbState.readEntries = rows; vbState.readOffset = 0;
     vbState.pageTotal = Number(first.availableTotal) || 0; vbState.total = Math.max(Number(first.total) || 0, rows.length);
     vbState.offset = 0; vbState.snapshot = first.snapshot; vbState.nextCursor = last.nextCursor; vbState.prevCursor = null;
-    vbState.pageError = ''; vbState.loading = false; vbRender();
+    vbState.pageError = ''; vbState.loading = false; vbState.retryRefresh = false; vbRender();
     const nextIndex = anchor ? rows.findIndex((e) => vbSame(e, anchor)) : -1;
     if (nextIndex >= 0) draftEl.scrollTop += vbList.children[nextIndex].getBoundingClientRect().top - anchorTop;
   } catch (e) {
     if (request !== vbState.request) return;
     vbState.loading = false; vbState.pageError = 'This page could not be refreshed. Your place is kept. Try again when you have signal.';
-    vbState.retryCursor = 0; vbState.retryReset = true; vbState.retryAppend = false; vbRender();
+    vbState.retryRefresh = true; vbRender();
   }
 }
 function refreshVisitors(force = false) {
@@ -3832,8 +3839,8 @@ function refreshVisitors(force = false) {
   visitorsRefreshAt = Date.now();
   const before = JSON.stringify(vbState.entries);
   visitorsRefreshing = vbLoad().then(async () => {
-    if (!draftEl.hidden && draftEl.classList.contains('vbook') && (vbState.readEntries || []).length
-      && before !== JSON.stringify(vbState.entries)) await refreshReadBook();
+    if (!draftEl.hidden && draftEl.classList.contains('vbook') && !vbState.loading && (vbState.readEntries || []).length
+      && (vbState.summarySnapshot ? vbState.summarySnapshot !== vbState.snapshot : before !== JSON.stringify(vbState.entries))) await refreshReadBook();
     await globePins();
     if (gvOpen) globeViewModule?.updateGlobeCloseupPins(globeViewPins());
   }).finally(() => { visitorsRefreshing = null; });

@@ -116,7 +116,7 @@ export async function GET({ request }) {
   const availableTotal = cache.entries.length;
   const common = { total: cache.total, availableTotal, visits: cache.visits || {}, site: cache.site || {}, you: youOk };
   // Existing globe/signing callers still receive their latest 150 entries. Only the book opts into paging.
-  if (!paged) return json({ ok: true, entries: cache.entries.slice(0, 150), ...common });
+  if (!paged) return json({ ok: true, entries: cache.entries.slice(0, 150), ...common, snapshot: cache.snapshot });
   if (snapshot !== null && snapshot !== cache.snapshot) return json({ ok: false, reason: 'page_changed', you: youOk }, 409);
   if (offset > availableTotal) return json({ ok: false, reason: 'bad_page', you: youOk }, 400);
   const hasMore = offset + limit < availableTotal;

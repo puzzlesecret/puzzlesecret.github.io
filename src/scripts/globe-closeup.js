@@ -283,6 +283,22 @@ export function openGlobeCloseup(opts = {}) {
   zin.addEventListener('click', () => setDist(view.tDist * 0.7));
   zout.addEventListener('click', () => setDist(view.tDist / 0.7));
   closeB.addEventListener('click', () => close());
+  // Touch browsers can suppress a compatibility click after a globe swipe.
+  // Accept a stationary primary touch release too; mouse and keyboard keep click.
+  let closePress = null;
+  closeB.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary && e.pointerType !== 'mouse') closePress = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  closeB.addEventListener('pointercancel', () => { closePress = null; });
+  // Keep the synthetic mouse click from landing on a room control after closure.
+  closeB.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+  closeB.addEventListener('pointerup', (e) => {
+    const press = closePress; closePress = null;
+    if (!press || press.id !== e.pointerId || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) return;
+    const r = closeB.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.preventDefault(); e.stopPropagation(); close();
+  });
   const focusables = [closeB, zin, zout];
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return; }
