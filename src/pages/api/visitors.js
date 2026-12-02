@@ -22,7 +22,7 @@ import PLACES from '../../data/visitor-places2.json';
 import { HOOK, AUTH, RE_VISIT_KEY } from '../../lib/visit-counts.js';
 
 // one shared book, signed in two rooms (Dan, 2026-11-14): the room is a fixed word, never free text
-const ROOMS = { book: 'Vault I', pinpoint: 'PinPoint' };
+const ROOMS = { book: 'Vault I / Gallery', pinpoint: 'PinPoint' };
 const roomOf = (v) => (v === 'book' ? 'book' : 'pinpoint');
 
 const RE_INI = /^[A-Z]{2,3}$/;

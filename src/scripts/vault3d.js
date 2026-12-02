@@ -764,6 +764,7 @@ const rejects = [];
    click test (props are in `interactables`, so they block a tap aimed at a scrap behind them). */
 const guestProps = [], guestObstacles = [];
 let globe = null;   // the Keeper's globe, built below (both rooms since 2026-11-14)
+let visitorsTable = null;
 // The book's own study shares the furniture, the globe and the visitors' book (Dan, 2026-11-14) — but never the
 // scraps, the desk panels or anything to do with co-ordinates. BOOK_ROOM picks each room's wording and spots.
 const BOOK_ROOM = !GUEST;
@@ -894,6 +895,7 @@ let paperBallFn = null, paperBallMat = null;   // lent to the Keeper's Gallery f
   // it was ink on parchment, which read with sea and land swapped). Drag it to spin; tap it for the close-up. Brass pins mark where Visitors' Book signers come from (never finer than a town of
   // 15,000+, never initials), a red pin marks Telford, and a brass plaque carries Geocaching HQ's numbers.
   const gb = (globe = { group: new THREE.Group(), spin: new THREE.Group(), vel: 0, pins: [], dragging: null });
+  gb.group.name = 'Shared visitors globe';
   gb.group.position.set(2.85, 0, 3.0); gb.group.rotation.y = 2.33;          // local +X (longitude 0) faces the room
   const globeBrass = new THREE.MeshStandardMaterial({ map: goldFoilTex, color: 0xc29a4c, metalness: 0.45, roughness: 0.38, emissive: 0x4a3010, emissiveIntensity: 0.5 });
   const GR = 0.29, GY = 0.86;                                                // radius, centre height
@@ -938,6 +940,7 @@ let paperBallFn = null, paperBallMat = null;   // lent to the Keeper's Gallery f
   const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshStandardMaterial({ map: ptex, metalness: 0.4, roughness: 0.45, emissive: 0xffffff, emissiveMap: ptex, emissiveIntensity: 0.18 }));
   plaque.position.set(GR + 0.11, GY - 0.012, 0); plaque.rotation.y = Math.PI / 2; gb.group.add(plaque);
   plaque.userData = { kind: 'globePlaque', label: 'A brass plaque' };
+  gb.plaque = plaque;
   contact(0.95, 0.95, 0, 0, 0, gb.group);
   scene.add(gb.group);
   guestProps.push(gb.sphere, plaque);
@@ -964,6 +967,7 @@ let paperBallFn = null, paperBallMat = null;   // lent to the Keeper's Gallery f
   // is the daily puzzle there). Tap → the same shared book as PinPoint's.
   if (BOOK_ROOM) {
     const tbl = new THREE.Group(); tbl.position.set(2.0, 0, 3.3); tbl.rotation.y = 2.6;
+    visitorsTable = tbl; tbl.name = 'Shared visitors book table';
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 28), M.wood); top.position.y = 0.72; tbl.add(top);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.7, 12), M.woodDark); stem.position.y = 0.36; tbl.add(stem);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.04, 20), M.woodDark); base.position.y = 0.02; tbl.add(base);
@@ -3099,6 +3103,24 @@ if (GUEST) {
   try { localStorage.setItem(STUDY_KEY, JSON.stringify(study)); } catch (e) { /* private mode */ }
 }
 function saveStudy() { try { localStorage.setItem(STUDY_KEY, JSON.stringify(study)); } catch (e) { /* private mode */ } }
+// The optional signature belongs to the shared book, not to any room's puzzle progress.
+const SIGNATURE_KEY = 'ps_visitors_signed_v1';
+function sharedSignature() {
+  try {
+    for (const key of [SIGNATURE_KEY, 'ps_study_v1', 'ps_gallery_study_v1', 'ps_study_guest_v1']) {
+      const data = JSON.parse(localStorage.getItem(key) || 'null');
+      const entry = key === SIGNATURE_KEY ? data : data?.signed;
+      if (entry && /^[A-Z]{2,3}$/.test(entry.i) && /^[A-Z]{2}$/.test(entry.cc)
+        && ['p', 'r', 'm'].every((f) => entry[f] === undefined || (typeof entry[f] === 'string' && entry[f].length <= 120))) return entry;
+    }
+  } catch (e) { /* private mode or an old damaged record */ }
+  return null;
+}
+const knownSignature = sharedSignature();
+if (knownSignature) {
+  study.signed = knownSignature;
+  try { localStorage.setItem(SIGNATURE_KEY, JSON.stringify(knownSignature)); } catch (e) { /* private mode */ }
+}
 const studyCountEl = document.getElementById('studyCount');
 function studyFound() {
   const s = new Set(study.found);
@@ -3337,7 +3359,7 @@ function vbWhere(e) {
 }
 const vbSame = (a, b) => !!(a && b && a.i === b.i && (a.p || '') === (b.p || '') && (a.r || '') === (b.r || '') && a.cc === b.cc && (a.rm || 'pinpoint') === (b.rm || 'pinpoint'));
 // one shared book, read in both rooms: each line says where it was signed
-const VB_ROOM_SAY = { book: 'Vault I', pinpoint: 'PinPoint' };
+const VB_ROOM_SAY = { book: 'Vault I / Gallery', pinpoint: 'PinPoint' };
 function vbRow(e, mine) {
   const li = document.createElement('li'); if (mine) li.className = 'you';
   const b = document.createElement('b'); b.textContent = e.i; li.appendChild(b);
@@ -3420,8 +3442,8 @@ async function vbLoad() {
     const r = await fetch('/api/visitors', { cache: 'no-store' }); const d = await r.json();
     if (d && /^[A-Z]{2}$/.test(d.you || '')) vbState.you = d.you;
     if (r.ok && d && d.ok && Array.isArray(d.entries)) { vbState.entries = d.entries; if (vbState.pageEntries === null) vbState.total = Number(d.total) || d.entries.length; vbState.visits = (d.visits && typeof d.visits === 'object') ? d.visits : {}; vbState.site = (d.site && typeof d.site === 'object') ? d.site : {}; }
-    else vbState.entries = false;
-  } catch (e) { vbState.entries = false; }
+    else if (vbState.entries === null) vbState.entries = false;
+  } catch (e) { if (vbState.entries === null) vbState.entries = false; }
   if (vbState.pageEntries === null && !vbState.loading) await vbLoadPage(0, true); else vbRender();
   if (vbState.you && !vbCc.value && vbState.codes && vbState.codes.includes(vbState.you)) { vbCc.value = vbState.you; vbCcChanged(); }
 }
@@ -3556,6 +3578,7 @@ vbForm.addEventListener('submit', async (e) => {
     const now = new Date(); entry.m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][now.getUTCMonth()] + ' ' + now.getUTCFullYear();
     entry.rm = BOOK_ROOM ? 'book' : 'pinpoint';
     study.signed = entry; saveStudy();
+    try { localStorage.setItem(SIGNATURE_KEY, JSON.stringify(entry)); } catch (e) { /* private mode */ }
     vbForm.hidden = true; vbMsg.textContent = '';
     if (!draftEl.hidden && !vbEl.hidden && draftEl.classList.contains('vbook')) scrapSay.textContent = VB_COPY.done;
     if (GUEST && !draftEl.hidden && !scrapBoard.hidden) updateScrapLogCopy();
@@ -3651,8 +3674,10 @@ function globePinLine(u) {
   const who = u.count === 1 ? 'One visitor' : u.count + ' visitors';
   return who + ' signed my book from ' + u.where + '.' + globeInvite();
 }
+let globePinRequest = 0;
 async function globePins() {
   if (!globe) return;
+  const request = ++globePinRequest;
   globe.pins.filter((p) => !p.userData.home).forEach((p) => { globe.spin.remove(p); const i = interactables.indexOf(p); if (i >= 0) interactables.splice(i, 1); });
   globe.pins = globe.pins.filter((p) => p.userData.home);
   const rows = (vbState.entries || []).slice(), mine = study.signed && study.signed.i ? study.signed : null;
@@ -3663,6 +3688,7 @@ async function globePins() {
     if (globeCoords[cc] || !/^[A-Z]{2}$/.test(cc)) continue;
     try { globeCoords[cc] = await (await fetch('/data/places2/' + cc + '.json')).json(); } catch (err) { globeCoords[cc] = null; }
   }
+  if (request !== globePinRequest) return;
   let n = 0;
   for (const { e, count } of groups.values()) {
     const d = globeCoords[e.cc]; if (!d || !d.c) continue;
@@ -3690,6 +3716,7 @@ async function globePins() {
   if (keys.length) {
     if (!globeCentroids) { try { globeCentroids = await (await fetch('/data/places2/centroids.json')).json(); } catch (err) { globeCentroids = {}; } }
     if (BOOK_ROOM && !globeStateNames) { try { globeStateNames = await (await fetch('/data/places2/state-names.json')).json(); } catch (err) { globeStateNames = {}; } }
+    if (request !== globePinRequest) return;
     keys.sort((a, b) => visits[b] - visits[a]).slice(0, 150).forEach((k) => {
       const at = globeCentroids[k] || (k === 'CA-NU' ? [63.75, -68.52] : null);
       if (!Array.isArray(at)) return;
@@ -3717,29 +3744,31 @@ function globeCountVisit() {
       .then((r) => r.json()).then((d) => { if (d && d.ok && d.final) localStorage.setItem('ps_globe_counted_v1', '1'); return !!(d && d.counted); }).catch(() => false);
   } catch (e) { return Promise.resolve(false); }
 }
-if (GALLERY) globe = null;   // the Gallery keeps no globe and no visitors' book: nothing to fetch
 if (globe) {
   if (GUEST) globeAddPin(52.68, -2.45, globePinMat.red, { home: true });
   globeCountVisit().then((fresh) => { globe.freshVisit = fresh; return vbLoad(); }).then(globePins);
 }
 // ---- the close-up (Dan, 2026-11-15): loaded only on the first tap, torn down on close
-let gvOpen = false;
-function openGlobeView() {
-  if (gvOpen || !globe) return;
-  gvOpen = true; labelEl.style.display = 'none';
-  const pins = globe.pins.filter((p) => isFinite(p.userData.lat)).map((p) => {
+let gvOpen = false, globeViewModule = null;
+function globeViewPins() {
+  return globe.pins.filter((p) => isFinite(p.userData.lat)).map((p) => {
     const u = p.userData;
     return { lat: u.lat, lon: u.lon, n: u.n || u.count || 1, line: globePinLine(u),
       kind: u.home ? 'home' : u.visit ? (BOOK_ROOM ? 'visit' : 'dot') : 'signer' };
   });
-  import('./globe-closeup.js').then((m) => m.openGlobeCloseup({
-    pins, reduced: REDUCED,
+}
+function openGlobeView() {
+  if (gvOpen || !globe) return;
+  gvOpen = true; labelEl.style.display = 'none';
+  refreshVisitors(true);
+  import('./globe-closeup.js').then((m) => { globeViewModule = m; m.openGlobeCloseup({
+    pins: globeViewPins(), reduced: REDUCED,
     center: GUEST ? [48, -12] : [36, -40],
     title: 'The Keeper’s globe',
     hint: BOOK_ROOM ? 'Every pin is a place my visitors came from. Drag to turn it; scroll, pinch or + to look closer. Tap a pin.'
       : 'Drag to turn it; scroll, pinch or + to look closer. Tap a pin.',
-    onClose: () => { gvOpen = false; },
-  })).catch(() => { gvOpen = false; showCaption('The globe sticks on its axis. Try again in a moment.', 3500); });
+    onClose: () => { gvOpen = false; galleryRoom?.focusList(); },
+  }); }).catch(() => { gvOpen = false; showCaption('The globe sticks on its axis. Try again in a moment.', 3500); });
 }
 function vbSetNote() { const el = document.querySelector('#vbForm .vb-note'); if (el) el.textContent = VB_COPY.note; }
 document.getElementById('vbRead').addEventListener('click', () => {
@@ -3749,7 +3778,8 @@ document.getElementById('vbRead').addEventListener('click', () => {
 });
 // the book study's visitors' book, on the side table by the globe: anyone who reached Vault I may sign it
 function openVisitorsBook() {
-  goThen(1.9, 2.7, () => {
+  const show = () => {
+    study.signed = sharedSignature() || study.signed;
     vbBackToPosition.hidden = true;
     scrapBoard.hidden = true;
     scrapKick.textContent = "THE KEEPER'S VISITORS' BOOK";
@@ -3757,10 +3787,72 @@ function openVisitorsBook() {
     scrapSay.textContent = study.signed ? VB_COPY.signed : VB_COPY.open;
     vbForm.hidden = !!study.signed; vbMsg.textContent = '';
     showScrapOverlay(); draftEl.classList.add('vbook'); vbEl.hidden = false; vbSetNote();
-    vbRender(); vbLoad().then(globePins);
+    vbRender(); vbLoad().then(() => vbLoadPage(0, true)).then(globePins);
     if (!study.signed) { vbCodes(); vbPreviewUpdate(); }
-  });
+  };
+  if (galleryRoom) galleryRoom.visit('book', show);
+  else goThen(1.9, 2.7, show);
 }
+// Shared views read the same service in every room. Refresh on return and while
+// the book/globe is open; no background writes or extra arrival counts.
+let visitorsRefreshAt = 0, visitorsRefreshing = null;
+async function refreshReadBook() {
+  const request = ++vbState.request, count = (vbState.readEntries || []).length;
+  const rootTop = draftEl.getBoundingClientRect().top;
+  const anchorIndex = [...vbList.children].findIndex((li) => li.getBoundingClientRect().bottom >= rootTop);
+  const anchor = vbState.readEntries?.[anchorIndex];
+  const anchorTop = anchorIndex >= 0 ? vbList.children[anchorIndex].getBoundingClientRect().top : 0;
+  const rows = []; let cursor = null, first = null, last = null;
+  vbState.loading = true; vbList.setAttribute('aria-busy', 'true');
+  try {
+    do {
+      const params = new URLSearchParams({ limit: '10' });
+      if (cursor) { params.set('cursor', cursor); params.set('snapshot', first.snapshot); }
+      const r = await fetch('/api/visitors?' + params, { cache: 'no-store' }), d = await r.json();
+      if (request !== vbState.request) return;
+      if (!r.ok || !d?.ok || !Array.isArray(d.entries)
+        || (d.nextCursor && (!d.entries.length || d.nextCursor === cursor))) throw new Error('refresh');
+      first ||= d; last = d; rows.push(...d.entries); cursor = d.nextCursor;
+    } while (cursor && rows.length < count + 10);
+    vbState.pageEntries = rows.slice(0, 10); vbState.readEntries = rows; vbState.readOffset = 0;
+    vbState.pageTotal = Number(first.availableTotal) || 0; vbState.total = Math.max(Number(first.total) || 0, rows.length);
+    vbState.offset = 0; vbState.snapshot = first.snapshot; vbState.nextCursor = last.nextCursor; vbState.prevCursor = null;
+    vbState.pageError = ''; vbState.loading = false; vbRender();
+    const nextIndex = anchor ? rows.findIndex((e) => vbSame(e, anchor)) : -1;
+    if (nextIndex >= 0) draftEl.scrollTop += vbList.children[nextIndex].getBoundingClientRect().top - anchorTop;
+  } catch (e) {
+    if (request !== vbState.request) return;
+    vbState.loading = false; vbState.pageError = 'This page could not be refreshed. Your place is kept. Try again when you have signal.';
+    vbState.retryCursor = 0; vbState.retryReset = true; vbState.retryAppend = false; vbRender();
+  }
+}
+function refreshVisitors(force = false) {
+  if (visitorsRefreshing) return visitorsRefreshing;
+  if (!force && Date.now() - visitorsRefreshAt < 15000) return Promise.resolve();
+  visitorsRefreshAt = Date.now();
+  const before = JSON.stringify(vbState.entries);
+  visitorsRefreshing = vbLoad().then(async () => {
+    if (!draftEl.hidden && draftEl.classList.contains('vbook') && (vbState.readEntries || []).length
+      && before !== JSON.stringify(vbState.entries)) await refreshReadBook();
+    await globePins();
+    if (gvOpen) globeViewModule?.updateGlobeCloseupPins(globeViewPins());
+  }).finally(() => { visitorsRefreshing = null; });
+  return visitorsRefreshing;
+}
+addEventListener('focus', () => { if (document.visibilityState === 'visible') refreshVisitors(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshVisitors(); });
+setInterval(() => {
+  if (document.visibilityState === 'visible' && (gvOpen || (!draftEl.hidden && draftEl.classList.contains('vbook')))) refreshVisitors();
+}, 60000);
+addEventListener('storage', (event) => {
+  if (event.key !== SIGNATURE_KEY) return;
+  study.signed = sharedSignature() || study.signed;
+  if (!draftEl.hidden && draftEl.classList.contains('vbook')) {
+    vbForm.hidden = !!study.signed || !!(GUEST && scrapsFound().length < 4);
+    if (study.signed && BOOK_ROOM) scrapSay.textContent = VB_COPY.signed;
+  }
+  refreshVisitors(true);
+});
 function openGuestLog() {
   if (!GUEST) return;
   goThen(0.2, -1.4, () => showGuestLog());
@@ -4428,17 +4520,20 @@ if (tilesHeld().III) { pbLid.rotation.x = -1.6; pbInner.visible = true; pbGlow.m
    by src/scripts/gallery-room.js. Only the floor (for walking), the exit doorway and the walk ring stay. */
 if (GALLERY) {
   scene.updateMatrixWorld(true);
-  for (const o of [...scene.children]) if (o !== floor && o !== exitHit && o !== walkRing && o !== camera) {
+  const keep = new Set([floor, exitHit, walkRing, camera, globe.group, visitorsTable]);
+  for (const o of [...scene.children]) if (!keep.has(o)) {
     scene.remove(o);
     o.traverse((m) => { if (m.geometry && m !== floor) m.geometry.dispose(); });   // geometry only: shared materials/textures stay usable
   }
   interactables.length = 0; OBSTACLES.length = 0;
   interactables.push(exitHit);
+  interactables.push(globe.sphere, globe.plaque, visitorsTable, ...globe.pins);
   psRoom = 'the gallery'; psRooms.clear(); psRooms.add('the gallery');
   renderer.toneMappingExposure = 1.05;
   try { galleryRoom = buildGallery({
     THREE, scene, camera, canvas:renderer.domElement, box, sprite, canvasTex, texLoader, M, interactables, OBSTACLES, floor, player, exitHit,
     paperBall: paperBallFn, paperMat: paperBallMat, EV: PS_EV,
+    visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, burstConfetti, openReward, openWordbox, psEvent, activate,
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
