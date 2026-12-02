@@ -251,6 +251,7 @@ export function buildRockPassage(ctx, mats) {
   },true);
   return {lift,openStairs,descend,returnToRoom,walkTo,focusItem,close,
     get below(){return below;},
+    get soundDepth(){return below ? THREE.MathUtils.clamp((1.6-camera.position.y)/depth,0,1) : 0;},
     tick(){
       if(animation)animation.update();
       if(below && litAt!==null){hall.light((performance.now()-litAt)/1000,reduced);updateStation();}

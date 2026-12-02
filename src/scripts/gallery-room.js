@@ -755,6 +755,7 @@ export function buildGallery(ctx) {
     visit,
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
+    get soundDepth(){return passage.soundDepth;},
     activate: (kind, obj) => act(kind, obj),
     tick,
     overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen(),
