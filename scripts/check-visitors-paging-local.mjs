@@ -106,3 +106,13 @@ assert.equal((await unavailable.get('?limit=10')).status, 502);
 assert.equal((await harness({ ok: false }).get('?limit=10')).data.reason, 'book_unreachable');
 assert.equal((await harness(payload, '').get('?limit=10')).status, 503);
 console.log('PASS: isolated Visitors API paging, 203 rows, legacy 150, bounds, stable/stale snapshots, privacy, empty and error fixtures. No network or environment access.');
+// A removed older entry changes the full summary snapshot even when its first150 rows do not change.
+const tail = harness({ ok: true, rows, total: rows.length });
+const tailBefore = (await tail.get()).data;
+tail.update({ ok: true, rows: rows.filter((_, i) => i !== 180), total: rows.length - 1 });
+const tailAfter = (await tail.get()).data;
+assert.deepEqual(tailAfter.entries, tailBefore.entries);
+assert.match(tailBefore.snapshot, /^[a-f0-9]{64}$/);
+assert.notEqual(tailAfter.snapshot, tailBefore.snapshot);
+assert.equal((await tail.get('?limit=10')).data.snapshot, tailAfter.snapshot);
+console.log('PASS full collection summary snapshot detects deletion beyond the first150 rows.');

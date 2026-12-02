@@ -418,7 +418,14 @@ export function buildGallery(ctx) {
   if (st.found.includes('floor')) { ball.visible = false; ballHit.visible = false; ballHit.raycast = () => {}; }
 
   /* ---------- where you can't walk ---------- */
+  // Reuse the actual Vault I globe and book table, including all shared handlers.
+  const visitors = ctx.visitors;
+  visitors.globe.group.position.set(0.1, 0, -2.9);
+  visitors.globe.group.rotation.y = -1.8;
+  visitors.table.position.set(1.05, 0, -2.9);
+  visitors.table.rotation.y = 0.3;
   OBSTACLES.push(
+    { x: 0.1, z: -2.9, r: 0.55 }, { x: 1.05, z: -2.9, r: 0.35 },     // shared globe and visitors' table
     { x: 0.78, z: -0.15, r: 0.7 }, { x: 0.78, z: 0.75, r: 0.7 },     // couch
     { x: 0.78, z: -1.42, r: 0.42 },                                    // end table
     { x: 2.0, z: -3.55, r: 0.35 }, { x: 3.0, z: -3.55, r: 0.35 },      // bookcase
@@ -433,6 +440,7 @@ export function buildGallery(ctx) {
     body.ps-gallery #studyCount { display: none !important; }
     #gHud[hidden] { display: none; }
     body.ps-rock-visit :is(#gHud,#brand,#fwdBtn,#caption,#hint,#slowBar) { visibility:hidden; }
+    body:has(#draft.vbook:not([hidden])) :is(#gHud,#caption,#hint,#fwdBtn,#label) { visibility:hidden; }
     #gHud { position: fixed; top: 58px; left: 12px; z-index: 12; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     #gHud button { pointer-events: auto; font: 600 13px/1 Georgia, serif; letter-spacing: .04em; color: #f3e6c8; background: rgba(18,22,30,.72);
       border: 1px solid rgba(246,178,60,.55); border-radius: 999px; padding: 10px 14px; min-height: 40px; cursor: pointer; }
@@ -508,6 +516,15 @@ export function buildGallery(ctx) {
     ctx.setView(Math.atan2(-dx, -dz), Math.max(-0.8, Math.min(0.5, Math.atan2(dy, Math.hypot(dx, dz)))));
   };
   const go = (u, fn) => { if (u && u.stand) ctx.goThen(u.stand[0], u.stand[1], () => { if (u.look) look(...u.look); fn(); }); else fn(); };
+  function visit(which, fn) {
+    const globe = which === 'globe', x = globe ? -0.45 : 1.45, z = -1.85;
+    const arrive = () => ctx.moveTo(x, z, () => { look(globe ? 0.1 : 1.05, globe ? 0.86 : 0.77, -2.9); fn(); });
+    if (player.pos.z < -1.75) ctx.moveTo(player.pos.x, -1.85, arrive);
+    else if (player.pos.x > 1.65) ctx.moveTo(2.2, -1.85, arrive);
+    else ctx.moveTo(Math.min(-0.6, player.pos.x), 2.0, () => {
+      ctx.moveTo(2.2, 2.0, () => ctx.moveTo(2.2, -1.85, arrive));
+    });
+  }
   let lastProgress = Date.now();
   const renderScraps = () => {
     bScraps.textContent = '';
@@ -644,6 +661,7 @@ export function buildGallery(ctx) {
 
   /* ---------- the room list (walk to anything without steering) ---------- */
   const LIST = [
+    ['The visitors’ book', () => ctx.openVisitorsBook()], ['The globe', () => visit('globe', ctx.openGlobeView)],
     ['Your gift', () => act('ggift', parcelHit)], ['Door to Vault I', () => act('gdoor', doorHit)],
     ['The window', () => act('gwindow', win)], ['The couch' + (st.found.includes('couch') ? ' ✓' : ''), () => act('gcouch', cparts[0])],
     ['The kettle' + (st.found.includes('kettle') ? ' ✓' : ''), () => act('gkettle', kettleHit)], ['The chair' + (st.found.includes('chair') ? ' ✓' : ''), () => act('gchair', chParts[0])],
@@ -674,6 +692,9 @@ export function buildGallery(ctx) {
   function act(kind, obj) {
     const u = (obj && obj.userData) || {};
     switch (kind) {
+      case 'vbookTable': ctx.openVisitorsBook(); return true;
+      case 'globe': visit('globe', ctx.openGlobeView); return true;
+      case 'globePlaque': visit('globe', () => ctx.showCaption('From every corner they come. The same visitors’ book, and the same visitor pins, in all my rooms.', 6500)); return true;
       case 'grock': {
         if (!window.PSRock) { ctx.showCaption('The clock could not load. Please reload the Gallery.', 6000); return true; }
         // Inspecting the shelf from the list works even across the couch or the rug.
@@ -752,6 +773,8 @@ export function buildGallery(ctx) {
   }
 
   return {
+    visit,
+    focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
     activate: (kind, obj) => act(kind, obj),
     tick,

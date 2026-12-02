@@ -19,7 +19,7 @@ const vec = (lat, lon, r = R, out = new THREE.Vector3()) => {
 const CSS = `
 #globeView{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at center,#1d1710 0%,#0b0907 75%);touch-action:none;user-select:none;-webkit-user-select:none}
 #globeView[hidden]{display:none}
-#globeView canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#globeView canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;-webkit-touch-callout:none}
 #globeView canvas.grab{cursor:grabbing}
 #globeView .gv-top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px 0;pointer-events:none}
 #globeView .gv-top>div{background:rgba(20,14,8,.8);border:1px solid rgba(201,161,74,.35);border-radius:10px;padding:8px 12px;max-width:min(520px,calc(100% - 70px))}
@@ -43,13 +43,14 @@ const CSS = `
 let open = null;
 export function globeCloseupOpen() { return !!open; }
 export function closeGlobeCloseup() { if (open) open.close(); }
+export function updateGlobeCloseupPins(pins) { if (open) open.setPins(pins); }
 
 export function openGlobeCloseup(opts = {}) {
   if (open) return;
   // the renderer first: if WebGL won't start (memory pressure on a phone), nothing is left over the vault
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  let alive = true;
+  let alive = true, dirty = true;
   const abort = new AbortController();
   if (!document.getElementById('gvCss')) { const s = document.createElement('style'); s.id = 'gvCss'; s.textContent = CSS; document.head.appendChild(s); }
   const root = document.createElement('div'); root.id = 'globeView'; root.hidden = true;
@@ -71,7 +72,6 @@ export function openGlobeCloseup(opts = {}) {
   const say = document.createElement('div'); say.className = 'gv-say'; say.setAttribute('role', 'status'); say.setAttribute('aria-live', 'polite'); root.appendChild(say);
   // for screen readers: every pin's line, in a list
   const sr = document.createElement('ul'); sr.className = 'gv-sr'; sr.setAttribute('aria-label', 'Pins on the globe');
-  for (const p of opts.pins || []) if (p.line) { const li = document.createElement('li'); li.textContent = p.line; sr.appendChild(li); }
   root.appendChild(sr);
   const before = document.activeElement;
   document.body.appendChild(root);
@@ -150,7 +150,10 @@ export function openGlobeCloseup(opts = {}) {
   };
   Object.values(pinMats).forEach((m) => disposables.push(m));
   const pins = [];
-  for (const p of opts.pins || []) {
+  function setPins(entries) {
+    for (const pin of pins) scene.remove(pin);
+    pins.length = 0; sr.textContent = '';
+    for (const p of entries || []) {
     if (!isFinite(p.lat) || !isFinite(p.lon)) continue;
     const g = new THREE.Group(), n = vec(p.lat, p.lon, 1);
     g.position.copy(n).multiplyScalar(R); g.quaternion.setFromUnitVectors(Y_UP, n);
@@ -159,7 +162,11 @@ export function openGlobeCloseup(opts = {}) {
     const s = p.kind === 'visit' || p.kind === 'dot' ? Math.min(0.013, 0.006 + 0.0016 * Math.log2(1 + (p.n || 1))) : p.kind === 'home' ? 0.012 : 0.01;
     const head = new THREE.Mesh(pinGeo, pinMats[p.kind] || pinMats.visit); head.scale.setScalar(s); head.position.y = h; g.add(head);
     g.userData = p; g.userData.head = head; scene.add(g); pins.push(g);
+    if (p.line) { const li = document.createElement('li'); li.textContent = p.line; sr.appendChild(li); }
+    }
+    dirty = true;
   }
+  setPins(opts.pins);
 
   // ---- camera: orbit around the globe; dist = distance from the centre in globe radii
   const cen = opts.center || [30, -30];
@@ -170,7 +177,6 @@ export function openGlobeCloseup(opts = {}) {
     return THREE.MathUtils.clamp(R / Math.sin(f / 2 * 0.9), 2.2, MAX);
   };
   const view = { lat: cen[0], lon: cen[1], dist: 3, tLat: cen[0], tLon: cen[1], tDist: 3 };
-  let dirty = true;
   function place() { camera.position.copy(vec(view.lat, view.lon, view.dist)); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); }
   function resize() {
     const w = root.clientWidth, h = root.clientHeight;
@@ -225,6 +231,7 @@ export function openGlobeCloseup(opts = {}) {
   const degPerPx = () => (view.dist - R) * 70 / Math.max(260, Math.min(root.clientWidth, root.clientHeight));
   const startDrag = (x, y) => { drag = { x, y, sx: x, sy: y, moved: false }; vel = { lat: 0, lon: 0 }; };
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: view.tDist }; drag = null; }
     else startDrag(e.clientX, e.clientY);
@@ -245,6 +252,7 @@ export function openGlobeCloseup(opts = {}) {
     dirty = true;
   });
   const up = (e) => {
+    if (e.type === 'pointerup' && e.button !== 0) return;
     ptrs.delete(e.pointerId);
     if (!ptrs.size) canvas.classList.remove('grab');
     if (pinch) {
@@ -262,6 +270,10 @@ export function openGlobeCloseup(opts = {}) {
     }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); ptrs.clear(); drag = null; pinch = null;
+    vel = { lat: 0, lon: 0 }; canvas.classList.remove('grab');
+  });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1);
@@ -271,6 +283,22 @@ export function openGlobeCloseup(opts = {}) {
   zin.addEventListener('click', () => setDist(view.tDist * 0.7));
   zout.addEventListener('click', () => setDist(view.tDist / 0.7));
   closeB.addEventListener('click', () => close());
+  // Touch browsers can suppress a compatibility click after a globe swipe.
+  // Accept a stationary primary touch release too; mouse and keyboard keep click.
+  let closePress = null;
+  closeB.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary && e.pointerType !== 'mouse') closePress = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  closeB.addEventListener('pointercancel', () => { closePress = null; });
+  // Keep the synthetic mouse click from landing on a room control after closure.
+  closeB.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+  closeB.addEventListener('pointerup', (e) => {
+    const press = closePress; closePress = null;
+    if (!press || press.id !== e.pointerId || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) return;
+    const r = closeB.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.preventDefault(); e.stopPropagation(); close();
+  });
   const focusables = [closeB, zin, zout];
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return; }
@@ -352,7 +380,7 @@ export function openGlobeCloseup(opts = {}) {
     try { if (before && before.focus) before.focus({ preventScroll: true }); } catch (err) { /* fine */ }
     if (opts.onClose) opts.onClose();
   }
-  open = { close };
+  open = { close, setPins };
   window.__globeClose = close;                // the vault's Back-button guard closes it through here
   // test hook (local debugging only): read the view
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.__globeView = { view, setDist, tap, root, pins, camera };

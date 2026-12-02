@@ -82,6 +82,18 @@ const summaryRequest = vm.runInContext('vbLoad()', context);
 responses.push(page(30, { total: 110 })); await vm.runInContext("vbLoadPage('v1.30')", context);
 finishSummary(page(0, { total: 100, entries: [{ i: 'SUMMARY' }] })); await summaryRequest;
 assert.equal(state.total, 110); assert.equal(state.offset, 30); assert.equal(state.entries[0].i, 'SUMMARY');
+// Overlapping summary requests must never revert newer signer or visitor pins.
+let finishOldSummary, finishNewSummary;
+responses.push(new Promise((resolve) => { finishOldSummary = resolve; }));
+const olderSummary = vm.runInContext('vbLoad()', context);
+responses.push(new Promise((resolve) => { finishNewSummary = resolve; }));
+const newerSummary = vm.runInContext('vbLoad()', context);
+finishNewSummary(page(0, { entries: [{ i: 'NEW' }], visits: { GB: 2 }, site: { GB: 2 }, snapshot: 'new-summary' }));
+await newerSummary;
+finishOldSummary(page(0, { entries: [{ i: 'OLD' }], visits: { GB: 1 }, site: { GB: 1 }, snapshot: 'old-summary' }));
+await olderSummary;
+assert.equal(state.entries[0].i, 'NEW'); assert.equal(state.visits.GB, 2); assert.equal(state.site.GB, 2);
+assert.equal(state.summarySnapshot, 'new-summary');
 responses.push(page(0, { entries: [], total: 100, availableTotal: 0, nextCursor: null }));
 await vm.runInContext('vbLoadPage(0, true)', context);
 assert.match(elements.get('vbPageStatus').textContent, /No signatures are currently available/);
