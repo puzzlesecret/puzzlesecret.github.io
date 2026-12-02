@@ -2,6 +2,7 @@ import { buildRockPassage } from './gallery-rock-passage.js';
 import { buildCabin } from './gallery-cabin.js';
 import { buildWinterForest } from './gallery-winter-forest.js';
 import { buildFrontDoor } from './gallery-front-door.js';
+import { buildGalleryStove } from './gallery-stove.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /* THE KEEPER'S GALLERY — the front room (Dan, 2026-11-24).
@@ -125,7 +126,6 @@ export function buildGallery(ctx) {
   scene.add(new THREE.HemisphereLight(0xefeae3, 0xaa9179, 1.16));
   const sun = new THREE.DirectionalLight(0xd7dfea, 1.42); sun.position.set(9, 3.2, -0.5); sun.target.position.set(0, 0.5, -0.5);
   scene.add(sun); scene.add(sun.target);
-  const stoveLight = new THREE.PointLight(0xffa257, 10, 5.5, 2); stoveLight.position.set(3.02, 0.83, 2.82); scene.add(stoveLight);
   scene.background = new THREE.Color(0x1c2433);
   scene.fog = new THREE.FogExp2(0x493c35, 0.009);
 
@@ -336,30 +336,9 @@ export function buildGallery(ctx) {
   lbParts.push(tin);
   lbParts.forEach((m) => tap(m, 'gsay', 'A tin of pencil stubs', { say: 'pencils', stand: [-2.7, -2.85], look: [-2.85, 1.05, -3.74] }));
 
-  /* ---------- the stove ---------- */
-  const stove = new THREE.Group(); stove.position.set(3.15, 0.078, 3.15); scene.add(stove);
-  const sParts = [B(0.6, 0.62, 0.5, M.iron, 0, 0.36, 0, 0, stove), B(0.66, 0.05, 0.56, M.iron, 0, 0.69, 0, 0, stove)];
-  [[-0.24, -0.19], [0.24, -0.19], [-0.24, 0.19], [0.24, 0.19]].forEach(([x, z]) => sParts.push(B(0.05, 0.06, 0.05, M.iron, x, 0.03, z, 0, stove)));
-  const fire = B(0.3, 0.12, 0.02, M.glowStrip, 0, 0.36, -0.26, 0, stove); fire.raycast = () => {};
-  const embers = canvasTex(128,48,(g,w,h) => {
-    const glow = g.createLinearGradient(0,0,0,h);
-    glow.addColorStop(0,'#28160f'); glow.addColorStop(0.62,'#ad3e15'); glow.addColorStop(0.85,'#ffb448'); glow.addColorStop(1,'#693015');
-    g.fillStyle=glow; g.fillRect(0,0,w,h);
-    for(let k=0;k<9;k++){
-      const x=k*15,tip=8+13*Math.sin(k*2.3);
-      g.fillStyle=k%2?'#dd6325':'#f7a745'; g.beginPath(); g.moveTo(x-7,h-8);
-      g.quadraticCurveTo(x+8,h-23,x+4,tip); g.quadraticCurveTo(x+16,h-19,x+9,h-5); g.fill();
-    }
-  });
-  fire.material = new THREE.MeshBasicMaterial({map:embers});
-  const flue = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, H - 0.7, 12), M.iron); flue.position.set(0, 0.7 + (H - 0.7) / 2, 0.05); stove.add(flue);
-  const firebox = B(0.44,0.29,0.028,mats.iron,0,0.36,-0.255,0,stove);
-  fire.position.z = -0.277;
-  for (const x of [-0.09,0,0.09]) B(0.013,0.13,0.016,mats.iron,x,0.36,-0.293,0,stove);
-  B(0.08,0.018,0.045,M.brass,0.16,0.36,-0.286,0,stove);
-  sParts.push(flue,firebox);
-  sParts.forEach((m) => tap(m, 'gsay', 'The stove', { say: 'stove', stand: [2.4, 2.55], look: [3.15, 0.4, 3.15] }));
-  const stoveGlow = sprite(0.9, 3.15, 0.4, 2.85, scene, 0.4); stoveGlow.raycast = () => {};
+  /* ---------- the stove: contained fire and a clear circular cooking plate ---------- */
+  const stoveVisual = buildGalleryStove(ctx), sParts = stoveVisual.parts;
+  sParts.forEach((m) => tap(m, 'gsay', 'The stove', { say: 'stove', stand: [2.3, 1.45], look: [3.15, 0.62, 3.15] }));
 
   /* ---------- the hall, through the doorway: the slow clock and the radio ---------- */
   const hallF = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), mats.boards); hallF.rotation.x = -PI / 2; hallF.position.set(-3.15, 0.002, 4.85); hallF.raycast = () => {}; scene.add(hallF);
@@ -752,11 +731,11 @@ export function buildGallery(ctx) {
   function tick(dt, t) {
     passage.tick();
     winterForest.tick(dt);
+    stoveVisual.tick(dt);
     if (onChair && Math.hypot(player.pos.x - CHAIR.x, player.pos.z - CHAIR.z) > 0.35) { onChair = false; ctx.setEye(1.6); ctx.showCaption(SAY.chairDown, 2500); if (!st.found.includes('chair')) { tickMat.map = sheetTex; tickMat.needsUpdate = true; } }
     if (hud.hidden && ctx.isEntered && ctx.isEntered()) hud.hidden = false;
     parcelGlow.material.opacity = 0.25 + 0.15 * Math.sin(t * 2.2);
     doorGlow.material.opacity = 0.4 + 0.12 * Math.sin(t * 1.7);
-    stoveLight.intensity = 10 * (0.9 + 0.12 * Math.sin(t * 7.1) + 0.06 * Math.sin(t * 13));
     if (pendAnim) { pendAnim.t += dt; pendHinge.rotation.y = -1.3 * Math.min(1, pendAnim.t / 1.2); if (pendAnim.t > 1.2) pendAnim = null; }
     if (turnAnim) {
       turnAnim.t += dt; const k = Math.min(1, turnAnim.t / 1.4), e = k * k * (3 - 2 * k);
