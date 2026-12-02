@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PAGE_WORDS, FINAL_LETTER, NUM_WORD, NOTEBOOK } from '../lib/lore.js';
 import { buildGallery } from './gallery-room.js';
+import { createGallerySoundscape } from './gallery-soundscape.js';
 
 /* Small event helpers — the same shape as public/js/events.js so a call reads the same in
    both vault modules. Non-blocking, silent on failure. Every string here must match the
@@ -1909,15 +1910,17 @@ const doorwayLight = new THREE.PointLight(0xffc060, 22, 9, 2); // glow spilling 
 doorwayLight.position.set(0, 2.2, 3.6); scene.add(doorwayLight);
 
 /* ================= audio (ported from the landing) ================= */
-let actx = null, master = null, ambient = null, audioReady = false, muted = false;
+let actx = null, master = null, ambient = null, galleryAudio = null, audioReady = false, muted = false;
+let galleryAudioT = 0;
 function initAudio() {
-  if (audioReady) return;
+  if (audioReady) { if (!muted) actx.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   actx = new AC();
   master = actx.createGain(); master.gain.value = muted ? 0 : 0.9;
   master.connect(actx.destination);
   audioReady = true;
+  if (!muted) actx.resume().catch(() => {});
 }
 function makeNoise() {
   const len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
@@ -2017,7 +2020,12 @@ function buildAmbience(ctx, dest) {
   return { bus, setRoom, spawnDrip, spawnCrack, spawnShimmer };
 }
 function startAmbient() {
-  if (!audioReady || ambient || GALLERY) return;   // the front room is quiet; creaks and thuds still play
+  if (!audioReady) return;
+  if (GALLERY) {
+    if (!galleryAudio) galleryAudio = createGallerySoundscape(actx, master);
+    return;
+  }
+  if (ambient) return;
   ambient = buildAmbience(actx, master);
   ambient.setRoom('study', 0.4);
   ambient.bus.gain.linearRampToValueAtTime(0.85, actx.currentTime + 3);
@@ -2105,8 +2113,11 @@ function setMuted(m) {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (m) stopVoice();
   if (master && actx) master.gain.setTargetAtTime(m ? 0 : 0.9, actx.currentTime, 0.03);
-  if (actx) { if (m) actx.suspend(); else actx.resume(); }
-  document.getElementById('muteBtn').textContent = m ? '🔇' : '🔊';
+  if (actx) { (m || document.hidden ? actx.suspend() : actx.resume()).catch(() => {}); }
+  const muteButton = document.getElementById('muteBtn');
+  muteButton.textContent = m ? '🔇' : '🔊';
+  muteButton.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound');
+  muteButton.setAttribute('aria-pressed', String(m));
 }
 document.getElementById('muteBtn').addEventListener('click', () => setMuted(!muted));
 
@@ -4091,6 +4102,8 @@ if (FROM_DOOR) {
   hintEl.textContent = (IS_TOUCH ? 'Tap anywhere for sound · ' : 'Click anywhere for sound · ') + hintEl.textContent;
   hintEl.style.display = 'block';
   const wake = () => {
+    removeEventListener('pointerdown', wake);
+    removeEventListener('keydown', wake);
     unlockVO(); initAudio(); startAmbient();
     hintEl.textContent = GUEST ? GUEST_HINT : IS_TOUCH ? 'Drag to look · hold the floor to walk · tap what glows' : 'Drag to look around · Tap the floor to walk · Click what glows';
     setTimeout(() => sayEntry(), 400);
@@ -4550,6 +4563,7 @@ if (GALLERY) {
 
 /* ================= debug hooks (headless verification) ================= */
 if (LOCAL_DEBUG_HOST) window.__vault = {
+  audio: () => ({ ready: audioReady, muted, state: actx?.state, time: actx?.currentTime, gallery: galleryAudio?.inspect(), cavern: !!ambient }),
   scene, camera, renderer, get gallery() { return galleryRoom; },
   player, moveTo, openBookcase, closeBookcase, oddHit, exitHit, openReward, activate, openWordbox, submitWord,
   round, startRound, roundHit, endRound, ROUND_DEFS, lock, openLock, lockStep, pbLid, awardTile, tilesHeld, get darkAmt() { return darkAmt; },
@@ -4608,7 +4622,7 @@ let running = true;
 document.addEventListener('visibilitychange', () => {
   running = !document.hidden;                      // pause when hidden (§4B)
   if (document.hidden) silenceAll();
-  else { if (!muted && actx && actx.state === 'suspended') actx.resume(); clock.getDelta(); loop(); }
+  else { if (!muted && actx && actx.state === 'suspended') actx.resume().catch(() => {}); clock.getDelta(); loop(); }
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -4769,6 +4783,11 @@ function tick(dt) {
   if (!stairSeen.down && player.pos.y < -0.4) { stairSeen.down = true; psEvent(PS_EV.STAIR_DESCEND); psEventOnce(PS_EV.VAULT4_ENTERED); psTouch('sanctum'); }
   if (stairSeen.down && !stairSeen.up && player.pos.y > -0.05) { stairSeen.up = true; psEvent(PS_EV.STAIR_ASCEND); }
   // the soundscape follows you room to room
+  galleryAudioT += dt;
+  if (galleryAudio && galleryAudioT >= 0.1 && !muted && !document.hidden && actx.state === 'running') {
+    galleryAudioT = 0;
+    galleryAudio.update(player.pos, yaw, !!galleryRoom?.below);
+  }
   ambT += dt;
   if (ambient && ambT > 0.4) {
     ambT = 0;
