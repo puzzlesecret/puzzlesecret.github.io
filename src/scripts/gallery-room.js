@@ -1,5 +1,7 @@
 import { buildRockPassage } from './gallery-rock-passage.js';
 import { buildCabin } from './gallery-cabin.js';
+import { buildWinterForest } from './gallery-winter-forest.js';
+import { buildFrontDoor } from './gallery-front-door.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /* THE KEEPER'S GALLERY — the front room (Dan, 2026-11-24).
@@ -24,7 +26,7 @@ const ROW_TEXT = (r) => GIVENS.slice(r * 4, r * 4 + 4).map((v, i) => (r * 4 + i 
 
 const SAY = {
   arrival: 'The front room. Your fifty are on the end table. I dropped something on the way in. My study is through that door. It wants a word from inside a book.',
-  window: 'The snow has stopped. No prints on the path yet. I have looked more often than I need to.',
+  window: 'The wind is bringing snow through the trees. No prints on the path yet. I have looked more often than I need to.',
   windowAfter: 'There are prints on the path now. Yours, I expect.',
   kettle: 'Boiled. No tea again. The kettle does not mind.',
   couch: 'From here I can see all of them. One cushion sits higher than the other.',
@@ -172,8 +174,7 @@ export function buildGallery(ctx) {
   tap(doorHit, 'gdoor', 'The door to Vault I');
 
   /* ---------- the front door you came in by (the existing exit target sits just behind it) ---------- */
-  B(2.3, 3.1, 0.08, mats.woodDark, 0, 1.55, 3.95);
-  B(0.18, 0.05, 0.05, M.iron, 0.9, 1.15, 3.89);
+  buildFrontDoor(ctx);
   const mat = B(1.1, 0.02, 0.6, new THREE.MeshStandardMaterial({ color: 0x6d5236, roughness: 1 }), 0, 0.01, 3.5); mat.raycast = () => {};
   const passage = buildRockPassage(ctx, mats);
   const stoneHit = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.52), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
@@ -181,45 +182,8 @@ export function buildGallery(ctx) {
   tap(stoneHit, 'grock', 'The Rock');
 
   /* ---------- the window: snow, a path, and (after the game) footprints ---------- */
-  function drawWindow(prints) {
-    return canvasTex(400, 500, (g, w, h) => {
-      const sky = g.createLinearGradient(0, 0, 0, h * 0.5);
-      sky.addColorStop(0, '#22324f'); sky.addColorStop(1, '#5d7395');
-      g.fillStyle = sky; g.fillRect(0, 0, w, h * 0.5);
-      // Layered spruce silhouettes, a pale horizon and a sheltered snow bank.
-      for (let layer = 0; layer < 3; layer++) {
-        g.fillStyle = ['#586984','#45566e','#304357'][layer];
-        for (let i = -1; i <= 29; i++) {
-          const x = i*17 + Math.sin(i*7+layer)*12;
-          const base = h*(0.48+layer*0.014);
-          const height = (25+19*Math.cos(i*5.2+layer))*(0.65+layer*0.48);
-          for (let tier=0; tier<4; tier++) {
-            const half=height*(0.07+tier*0.038), y=base-height+tier*height*0.17;
-            g.beginPath(); g.moveTo(x,y); g.lineTo(x+half,y+height*0.46);
-            g.lineTo(x-half,y+height*0.46); g.fill();
-          }
-        }
-      }
-      const snow = g.createLinearGradient(0, h * 0.5, 0, h);
-      snow.addColorStop(0, '#acbcd2'); snow.addColorStop(1, '#d1dbe9');
-      g.fillStyle = snow; g.fillRect(0, h * 0.5, w, h * 0.5);
-      // the path: from the step (bottom) to the gate
-      g.fillStyle = 'rgba(170,186,206,0.55)';
-      g.beginPath(); g.moveTo(w * 0.58, h); g.lineTo(w * 0.92, h); g.lineTo(w * 0.79, h * 0.52); g.lineTo(w * 0.73, h * 0.52); g.fill();
-      g.fillStyle = '#3a3128'; g.fillRect(w * 0.7, h * 0.47, 6, h * 0.06); g.fillRect(w * 0.82, h * 0.47, 6, h * 0.06);
-      g.fillRect(w * 0.7, h * 0.48, w * 0.12 + 6, 4);
-      g.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 60; i++) g.fillRect(((i*137)%397), ((i*71)%194), 1.2, 1.2);
-      if (prints) {
-        g.fillStyle = 'rgba(52,66,90,0.85)';
-        for (let k = 0; k < 11; k++) {
-          const t = k / 10, y = h * (0.96 - t * 0.42), cx = w * (0.75 + 0.01 * (1 - t)), sc = 1.2 - t * 0.8, off = (k % 2 ? 1 : -1) * 9 * sc;
-          g.beginPath(); g.ellipse(cx + off, y, 6 * sc, 10 * sc, 0, 0, PI * 2); g.fill();
-        }
-      }
-    });
-  }
-  const winTexA = drawWindow(false), winTexB = drawWindow(true);
-  const winMat = new THREE.MeshBasicMaterial({ map: st.done ? winTexB : winTexA });
+  const winterForest = buildWinterForest(ctx, st.done);
+  const winMat = new THREE.MeshBasicMaterial({ visible: false });
   const win = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), winMat);
   win.rotation.y = -PI / 2; win.position.set(4.07, 1.9, -0.5); scene.add(win);
   tap(win, 'gwindow', 'The window', { stand: [2.7, -0.5], look: [4, 1.7, -0.5] });
@@ -627,7 +591,7 @@ export function buildGallery(ctx) {
     ctx.psEvent(ctx.EV.GALLERY_DONE);
     ctx.playCreak(); pendAnim = { t: 0 };
     setTimeout(() => {
-      winMat.map = winTexB; winMat.needsUpdate = true;
+      winterForest.setCompleted(true);
       // From the hall, follow the aisle past the end of the couch before turning to the window.
       ctx.moveTo(2.25, 2.15, () => {
         ctx.moveTo(2.6, -0.5, () => {
@@ -766,6 +730,7 @@ export function buildGallery(ctx) {
   let hintAt = 0;
   function tick(dt, t) {
     passage.tick();
+    winterForest.tick(dt);
     if (onChair && Math.hypot(player.pos.x - CHAIR.x, player.pos.z - CHAIR.z) > 0.35) { onChair = false; ctx.setEye(1.6); ctx.showCaption(SAY.chairDown, 2500); if (!st.found.includes('chair')) { tickMat.map = sheetTex; tickMat.needsUpdate = true; } }
     if (hud.hidden && ctx.isEntered && ctx.isEntered()) hud.hidden = false;
     parcelGlow.material.opacity = 0.25 + 0.15 * Math.sin(t * 2.2);
