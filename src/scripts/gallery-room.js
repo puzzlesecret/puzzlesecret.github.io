@@ -338,7 +338,7 @@ export function buildGallery(ctx) {
 
   /* ---------- the stove: contained fire and a clear circular cooking plate ---------- */
   const stoveVisual = buildGalleryStove(ctx), sParts = stoveVisual.parts;
-  sParts.forEach((m) => tap(m, 'gsay', 'The stove', { say: 'stove', stand: [2.4, 2.55], look: [3.15, 0.62, 3.15] }));
+  sParts.forEach((m) => tap(m, 'gsay', 'The stove', { say: 'stove', stand: [2.3, 1.45], look: [3.15, 0.62, 3.15] }));
 
   /* ---------- the hall, through the doorway: the slow clock and the radio ---------- */
   const hallF = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), mats.boards); hallF.rotation.x = -PI / 2; hallF.position.set(-3.15, 0.002, 4.85); hallF.raycast = () => {}; scene.add(hallF);

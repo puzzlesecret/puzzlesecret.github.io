@@ -57,8 +57,8 @@ export function buildGalleryStove({ THREE, scene, canvasTex }) {
   for(let i=-3;i<=3;i++)rounded(.023,.010,.003,black,i*.049,.24,-.362,.002);
   // Charred logs, ash and ember lumps give the fire a grounded, layered base.
   rounded(.47,.025,.32,black,0,.325,-.105);
-  for(const [x,y,z,angle] of [[-.02,.35,-.20,.09],[.035,.38,-.10,-.16]]){
-    const log=new THREE.Mesh(new THREE.CylinderGeometry(.034,.041,.38,12),coal);
+  for(const [x,y,z,angle] of [[-.045,.35,-.19,.20],[.065,.35,-.12,-.28]]){
+    const log=new THREE.Mesh(new THREE.CylinderGeometry(.034,.041,.29,12),coal);
     log.rotation.z=Math.PI/2+angle;log.position.set(x,y,z);group.add(log);
   }
   const emberMat=new THREE.MeshBasicMaterial({color:0xe96a19});
@@ -69,7 +69,7 @@ export function buildGalleryStove({ THREE, scene, canvasTex }) {
   const flameUniforms={time:{value:0}};
   const vertexShader=`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
   const fragmentShader=`
-    varying vec2 vUv; uniform float time; uniform float phase;
+    varying vec2 vUv; uniform float time; uniform float phase; uniform float opacity;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
     void main(){
@@ -83,17 +83,22 @@ export function buildGalleryStove({ THREE, scene, canvasTex }) {
         field=max(field,tongue);
       }
       float wisps=noise(vec2(p.x*17.+phase,p.y*12.-time*2.));
-      float alpha=field*(.78+.22*wisps)*smoothstep(0.,.05,p.y);
+      float alpha=field*(.78+.22*wisps)*smoothstep(0.,.14,p.y);
       vec3 orange=vec3(1.,.25,.025),yellow=vec3(1.,.82,.32);
       vec3 color=mix(orange,yellow,pow(field,1.4)*(1.-smoothstep(.06,.65,p.y)));
-      gl_FragColor=vec4(color,alpha*.88);
+      gl_FragColor=vec4(color,alpha*opacity);
     }`;
-  for(let layer=0;layer<3;layer++){
-    const mat=new THREE.ShaderMaterial({uniforms:{time:flameUniforms.time,phase:{value:layer*2.7}},vertexShader,fragmentShader,
+  const layers=[
+    {w:.36,h:.21,y:.405,z:-.30,x:-.012,opacity:.44},
+    {w:.40,h:.29,y:.445,z:-.245,x:.018,opacity:.66},
+    {w:.44,h:.34,y:.47,z:-.19,x:-.012,opacity:.76},
+  ];
+  layers.forEach((layer,i)=>{
+    const mat=new THREE.ShaderMaterial({uniforms:{time:flameUniforms.time,phase:{value:i*2.7},opacity:{value:layer.opacity}},vertexShader,fragmentShader,
       transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-    const flame=new THREE.Mesh(new THREE.PlaneGeometry(.46,.32),mat);
-    flame.position.set((layer-1)*.006,.49,-.30+layer*.055);flame.name='Animated stove fire';flame.raycast=()=>{};group.add(flame);
-  }
+    const flame=new THREE.Mesh(new THREE.PlaneGeometry(layer.w,layer.h),mat);
+    flame.position.set(layer.x,layer.y,layer.z);flame.name='Animated stove fire';flame.raycast=()=>{};group.add(flame);
+  });
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(.475,.325),new THREE.MeshBasicMaterial({color:0x96a7a2,transparent:true,opacity:.065,depthWrite:false,side:THREE.DoubleSide}));
   glass.position.set(0,.49,-.365);glass.name='Stove fire glass';glass.raycast=()=>{};group.add(glass);
   const light=new THREE.PointLight(0xffa04b,.95,4.5,2);
