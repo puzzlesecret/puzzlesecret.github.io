@@ -57,14 +57,14 @@ const BOOKS = [   // the picture rail, south to north. Only Volume 1 carries a l
   { key: 'v1', z: 1.5, img: '/art/cover-v1-360.webp', mat: 0xd8b25a, kicker: 'VOLUME 1 · CRACK THE KEEPER’S VAULT', lit: true,
     text: 'Volume 1. The gold door I sealed, and the vault behind it. Two hundred puzzles, in three acts. If you would rather hold the whole of it, it is here.',
     link: AMAZON_V1, linkText: 'Volume 1 on Amazon' },
-  { key: 'v2', z: 0.3, sketch: 'chart', mat: 0x6b7864, kicker: 'VOLUME 2 · THE CORSAIR’S CHART',
-    text: 'My copy of something on the shelf above my desk: a sea chart in pieces. I copied it larger. One corner stays empty.' },
-  { key: 'v3', z: -0.9, sketch: 'letters', mat: 0x937877, kicker: 'VOLUME 3 · THE LOST LOVE LETTERS',
-    text: 'My copy of something on the shelf above my desk: letters tied with rose ribbon. Some still sealed. Some came back unopened. The replies are missing.' },
-  { key: 'v4', z: -2.1, sketch: 'notebook', mat: 0x658285, kicker: 'VOLUME 4 · THE SILENT SIGNAL',
-    text: 'My copy of something on the shelf above my desk: a notebook of numbers in my own young hand. I copied every digit and never the gaps. And the radio in the hall.' },
-  { key: 'v5', z: -3.25, sketch: 'rubbing', mat: 0x998054, kicker: 'VOLUME 5 · THE HOLLOW OAK',
-    text: 'My copy of something on the shelf above my desk: the oldest thing on it. A rubbing of notches cut along the edge of an old standing stone. I do not know where it stands.' },
+  { key: 'v2', z: 0.3, img: '/teasers/v2.webp', planned: true, mat: 0x6b7864, kicker: 'VOLUME 2 · THE CORSAIR’S CHART',
+    text: 'A sea chart in pieces. One corner stays empty.' },
+  { key: 'v3', z: -0.9, img: '/teasers/v3.webp', planned: true, mat: 0x937877, kicker: 'VOLUME 3 · THE LOST LOVE LETTERS',
+    text: 'Letters tied with rose ribbon. Some still sealed. Some came back unopened. The replies are missing.' },
+  { key: 'v4', z: -2.1, img: '/teasers/v4.webp', planned: true, mat: 0x658285, kicker: 'VOLUME 4 · THE SILENT SIGNAL',
+    text: 'A notebook of numbers in my own young hand. Every digit, and never the gaps. And the radio in the hall.' },
+  { key: 'v5', z: -3.25, img: '/teasers/v5.webp', planned: true, mat: 0x998054, kicker: 'VOLUME 5 · THE HOLLOW OAK',
+    text: 'The oldest thing on the shelf above my desk. A rubbing of notches cut along the edge of an old standing stone. I do not know where it stands.' },
 ];
 const TAG_LINE = 'Planned, one shelf puzzle at a time.';
 
@@ -311,58 +311,24 @@ export function buildGallery(ctx) {
   tickSheet.rotation.set(-PI / 2, 0, -PI / 2); tickSheet.position.set(TICK.x, 0.008, TICK.z); scene.add(tickSheet);
   tap(tickSheet, 'gtick', 'One sheet has a mark on it');
 
-  /* ---------- the picture rail: his copies of the shelf, and the two books that are out ---------- */
-  function sketchTex(kind) {
-    return canvasTex(420, 540, (g, w, h) => {
-      g.fillStyle = '#efe7d4'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(60,50,40,0.75)'; g.fillStyle = 'rgba(60,50,40,0.75)'; g.lineWidth = 2; g.lineCap = 'round';
-      const wob = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); const n = 12; for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n + (R() - 0.5) * 3, y0 + (y1 - y0) * i / n + (R() - 0.5) * 3); g.stroke(); };
-      if (kind === 'chart') {
-        // a chart copied larger, one corner left empty (top right)
-        g.globalAlpha = 0.35; for (let x = 40; x < w - 30; x += 40) wob(x, 40, x, h - 40); for (let y = 40; y < h - 30; y += 40) wob(30, y, w - 30, y); g.globalAlpha = 1;
-        g.lineWidth = 2.5; g.beginPath(); g.moveTo(40, 330);
-        for (let x = 40; x < 300; x += 12) g.lineTo(x, 330 - Math.sin(x * 0.04) * 40 - (x > 160 ? (x - 160) * 0.5 : 0) + (R() - 0.5) * 8);
-        g.stroke();
-        g.beginPath(); g.arc(150, 420, 46, 0, PI * 2); g.stroke();
-        for (let a = 0; a < 8; a++) wob(150, 420, 150 + Math.cos(a * PI / 4) * (a % 2 ? 30 : 60), 420 + Math.sin(a * PI / 4) * (a % 2 ? 30 : 60));
-        g.fillStyle = '#efe7d4'; g.fillRect(w * 0.58, 0, w * 0.42, h * 0.36);
-        g.setLineDash([6, 6]); g.strokeRect(w * 0.6, 14, w * 0.38 - 14, h * 0.34); g.setLineDash([]);
-      } else if (kind === 'letters') {
-        for (let i = 0; i < 4; i++) { g.save(); g.translate(w / 2, h / 2 + i * 10 - 15); g.rotate((i - 1.5) * 0.05); g.strokeRect(-140, -90, 280, 180); g.restore(); }
-        g.strokeStyle = 'rgba(176,92,120,0.95)'; g.lineWidth = 9;
-        g.beginPath(); g.moveTo(w / 2, h / 2 - 115); g.lineTo(w / 2, h / 2 + 115); g.moveTo(w / 2 - 150, h / 2); g.lineTo(w / 2 + 150, h / 2); g.stroke();
-        g.lineWidth = 7; g.beginPath(); g.ellipse(w / 2 - 28, h / 2 - 14, 30, 16, -0.4, 0, PI * 2); g.ellipse(w / 2 + 28, h / 2 - 14, 30, 16, 0.4, 0, PI * 2); g.stroke();
-        g.strokeStyle = 'rgba(60,50,40,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(w / 2 + 95, h / 2 + 50, 16, 0, PI * 2); g.stroke();
-      } else if (kind === 'notebook') {
-        g.strokeStyle = 'rgba(80,110,150,0.35)'; for (let y = 70; y < h - 30; y += 30) wob(30, y, w - 30, y);
-        g.strokeStyle = 'rgba(160,60,60,0.4)'; wob(70, 30, 70, h - 30);
-        g.fillStyle = 'rgba(50,40,32,0.85)'; g.font = '22px "Courier New", monospace';
-        for (let r = 0; r < 14; r++) {
-          let x = 84;
-          for (let c = 0; c < 9; c++) { if (R() < 0.72) g.fillText(String(Math.floor(R() * 10)), x, 64 + r * 30); x += 30 + (R() < 0.2 ? 24 : 0); }
-        }
-      } else {
-        // a charcoal rubbing of notches along a stone edge
-        g.fillStyle = 'rgba(40,36,32,0.85)';
-        for (let i = 0; i < 2600; i++) { const x = 60 + R() * (w - 120), y = 40 + R() * (h - 80); g.globalAlpha = 0.12 + R() * 0.25; g.fillRect(x, y, 3, 2); }
-        g.globalAlpha = 1; g.fillStyle = '#efe7d4';
-        let y = 70; while (y < h - 70) { const n = 1 + Math.floor(R() * 4); for (let k = 0; k < n; k++) g.fillRect(w / 2 - 6, y + k * 9, 70 + R() * 30, 4); y += n * 9 + 22; }
-        g.fillRect(w / 2 - 8, 40, 6, h - 80);
-      }
-    });
-  }
+  /* ---------- the picture rail: existing covers, with planned volumes clearly labelled ---------- */
   const frames = [];
   BOOKS.forEach((bk, i) => {
     const g = new THREE.Group(); g.position.set(-3.95, 1.62, bk.z); g.rotation.y = PI / 2; scene.add(g);
-    const w = 0.7, h = 0.9;
+    const w = 0.7, h = bk.planned ? w * (543 * 0.89 / 420) : 0.9;
     B(w + 0.18, h + 0.18, 0.04, mats.woodDark, 0, 0, -0.02, 0, g);
     const matP = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, h + 0.12), new THREE.MeshStandardMaterial({ color: bk.mat, roughness: 0.9 }));
     matP.position.z = 0.002; g.add(matP);
-    let tex;
-    if (bk.img) { tex = texLoader.load(bk.img); tex.colorSpace = THREE.SRGBColorSpace; } else tex = sketchTex(bk.sketch);
+    const tex = texLoader.load(bk.img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    if (bk.planned) {
+      // Keep the existing cover intact; frame above its old coming-soon footer.
+      tex.repeat.set(1, 0.89);
+      tex.offset.set(0, 0.11);
+    }
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
     pic.position.z = 0.004; g.add(pic);
-    if (bk.sketch) {   // a paper tag on a string: "Being drawn."
+    if (bk.planned) {   // retain the explicit planned-volume label
       const tagTex = canvasTex(400, 96, (c, cw, ch) => { c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#3a2c1c'; c.font = 'italic 46px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Vol. ' + bk.key.slice(1) + ' · planned', cw / 2, ch / 2); });
       const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.15), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.9 }));
       tag.position.set(0, -h / 2 - 0.2, 0.006); tag.rotation.z = -0.05; g.add(tag);
@@ -777,7 +743,7 @@ export function buildGallery(ctx) {
         foundScrap('chair'); return true;
       case 'gframe': {
         const bk = BOOKS[u.idx]; if (!bk) return true;
-        go(u, () => card(bk.kicker, null, [bk.text, ...(bk.sketch ? [el('p', 'g-note', TAG_LINE)] : [])],
+        go(u, () => card(bk.kicker, null, [bk.text, ...(bk.planned ? [el('p', 'g-note', TAG_LINE)] : [])],
           bk.link ? [{ text: bk.linkText, gold: true, href: bk.link, blank: true }, { text: 'Close', fn: close }] : undefined));
         return true;
       }
