@@ -29,7 +29,7 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   };
   const start = (source, time = ctx.currentTime) => { sources.add(source); source.start(time); };
   const bus = gain(0); bus.connect(destination);
-  bus.gain.setTargetAtTime(0.72, ctx.currentTime, 1.1);
+  bus.gain.setTargetAtTime(1.28, ctx.currentTime, 1.1);
   const emitters = {};
   for (const key of Object.keys(GALLERY_SOUND_SOURCES)) {
     const level = gain(0), pan = ctx.createStereoPanner ? own(ctx.createStereoPanner()) : gain(1);
