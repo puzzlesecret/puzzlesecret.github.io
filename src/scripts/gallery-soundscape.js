@@ -1,3 +1,4 @@
+import { createCellarAmbience } from './gallery-cellar-sound.js';
 // Quiet cabin ambience, generated locally. No samples, requests or timers.
 // Source positions match the modeled stove, east window and north vault door.
 export const GALLERY_SOUND_SOURCES = Object.freeze({
@@ -7,12 +8,13 @@ export const GALLERY_SOUND_SOURCES = Object.freeze({
 });
 
 export function gallerySoundMix(position, yaw = 0, below = false) {
+  const depth = Math.max(0, Math.min(1, Number(below) || 0));
   const mix = {};
   for (const [key, source] of Object.entries(GALLERY_SOUND_SOURCES)) {
     const dx = source.x - position.x, dz = source.z - position.z;
     const distance = Math.hypot(dx, dz);
     mix[key] = {
-      gain: (below ? 0.035 : 1) / (1 + (distance / source.reach) ** 2),
+      gain: (1 - 0.965 * depth) / (1 + (distance / source.reach) ** 2),
       pan: distance < 0.01 ? 0 : Math.max(-0.8, Math.min(0.8, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / distance)),
     };
   }
@@ -39,6 +41,8 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   const noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 4), ctx.sampleRate);
   const samples = noiseBuffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = random() * 2 - 1;
+  // Keep the approved upstairs random sequence unchanged at depth zero.
+  const cellar = createCellarAmbience(ctx, bus);
   function noise(destinationNode, frequency, volume, offset = 0) {
     const source = own(ctx.createBufferSource()); source.buffer = noiseBuffer; source.loop = true;
     const lp = filter('lowpass', frequency), level = gain(volume);
@@ -123,14 +127,16 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
       finite(source, i === 2 ? [level, delay, echo] : [level], time, i === 2 ? 6.6 : 6.1);
     });
   }
-  function update(position, yaw = 0, below = false, time = ctx.currentTime) {
+  function update(position, yaw = 0, below = false, time = ctx.currentTime, depth = Number(below)) {
     if (disposed) return;
-    lastMix = gallerySoundMix(position, yaw, below);
+    const amount = Math.max(0, Math.min(1, Number(depth) || 0));
+    lastMix = gallerySoundMix(position, yaw, amount);
+    cellar.update(position, yaw, amount, time);
     for (const [key, value] of Object.entries(lastMix)) {
       emitters[key].level.gain.setTargetAtTime(value.gain, time, 0.22);
       if (emitters[key].pan.pan) emitters[key].pan.pan.setTargetAtTime(value.pan, time, 0.22);
     }
-    room.gain.setTargetAtTime(below ? 0.03 : 0.55, time, 0.35);
+    room.gain.setTargetAtTime(0.55 - 0.52 * amount, time, 0.35);
     if (time >= nextCrack) { crack(time + 0.015); nextCrack = time + 0.18 + random() * 0.45; }
     if (time >= nextWood) { crack(time + 0.02, true); nextWood = time + 22 + random() * 26; }
     if (time >= nextNote) { note(time + 0.02); nextNote = time + 18 + random() * 16; }
@@ -139,9 +145,10 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   function dispose() {
     if (disposed) return;
     disposed = true;
+    cellar.dispose();
     for (const s of sources) { try { s.stop(); } catch {} s.onended = null; }
     for (const n of nodes) n.disconnect();
     nodes.clear(); sources.clear();
   }
-  return { update, dispose, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf }) };
+  return { update, dispose, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect() }) };
 }
