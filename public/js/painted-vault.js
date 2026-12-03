@@ -1124,7 +1124,8 @@
       close: restoreCabin,
     }));
     actions.append(rock);
-    link('https://www.amazon.com/dp/B0HB9K8PXC', 'Volume 1 on Amazon', false, true);   // plain link: the cover word marks this browser as a guest (guest-key.js)
+    link('https://www.amazon.com/dp/B0HB9K8PXC', 'Volume 1 on Amazon', false, true);   // plain links: some Gallery visitors hold gifted copies (guest-key.js)
+    link('https://www.amazon.com/dp/B0HSWKHV4Z', 'Large Print Gift Edition on Amazon', false, true);
     if (window.__hasWebGL !== false) link('/vault?mode=3d&act=G', 'Walk the Gallery in 3D', false, false);
     link('/', 'Back to the front door', false, false);
     wrap.appendChild(card); document.body.appendChild(wrap);

@@ -18,7 +18,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
    Nothing is sent except the five gallery.* events (privacy.astro §2 + faq.astro list them). */
 
 const STORE = 'ps_gallery_v1';
-const AMAZON_V1 = 'https://www.amazon.com/dp/B0HB9K8PXC';   // plain link: the cover word marks this browser as a guest
+const AMAZON_V1 = 'https://www.amazon.com/dp/B0HB9K8PXC';   // plain links: some Gallery visitors hold gifted copies (guest-key.js)
+const AMAZON_GIFT = 'https://www.amazon.com/dp/B0HSWKHV4Z';  // Large Print Gift Edition (Dan said yes 2026-12-03)
 
 // the little grid: four scraps, one row each. 0 = blank. Checked by computer: exactly one solution, grey square = 4.
 const GIVENS = [1, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 3, 0, 3, 2, 0];
@@ -55,9 +56,10 @@ const HINTS = {
   grid: 'Four rows. Put them together: tap Scraps at the top.',
   clock: 'The clock is in the hall. Mind the house.',
 };
-const BOOKS = [   // the picture rail, south to north. Only Volume 1 carries a link.
+const BOOKS = [   // the picture rail, south to north. The two published books carry a link.
   { key: 'gift', z: 2.65, img: '/art/cover-v1-gift-01.webp', mat: 0xb9c7d8, kicker: 'THE GIFT EDITION',
-    text: 'The book with the stone on it. If you have it, you found the way in. If you know someone who looks twice, it is a good thing to leave on a step.' },
+    text: 'The book with the stone on it. If you have it, you found the way in. If you know someone who looks twice, it is a good thing to leave on a step.',
+    link: AMAZON_GIFT, linkText: 'Large Print Gift Edition on Amazon' },
   { key: 'v1', z: 1.5, img: '/art/cover-v1-360.webp', mat: 0xd8b25a, kicker: 'VOLUME 1 · CRACK THE KEEPER’S VAULT', lit: true,
     text: 'Volume 1. The gold door I sealed, and the vault behind it. Two hundred puzzles, in three acts. If you would rather hold the whole of it, it is here.',
     link: AMAZON_V1, linkText: 'Volume 1 on Amazon' },
