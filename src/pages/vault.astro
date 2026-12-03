@@ -72,41 +72,52 @@ import Analytics from '@vercel/analytics/astro';
     <div id="label"></div>
     <div id="studyCount" hidden></div>
     <script is:inline>
-      // THE KEEPER'S GALLERY (Dan, 2026-11-24): a browser holding only the Gift cover's gift ('G') and no
-      // book word sees the Gallery, never Vault I. Name it here before the room loads; the 3D view is the
-      // Gallery's home for now, so the painted switch is hidden.
+      // Explicit Gallery visits are available to every existing vault visitor (Dan, 3 Dec 2026).
+      // This selects a room only; it never creates the Gallery's protected gift address.
       (function () {
-        try {
-          var r = JSON.parse(localStorage.getItem('ps_rewards_v1') || '{}') || {}, v = JSON.parse(localStorage.getItem('ps_vaults_v1') || '{}') || {};
+        var requested = new URLSearchParams(location.search).get('act') === 'G', gallery = false, broken = false;
+        window.__psGalleryGift = false;
+          var record = function (key) {
+            try { var value = JSON.parse(localStorage.getItem(key) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+            catch (e) { broken = true; return {}; }
+          };
+          var r = record('ps_rewards_v1'), v = record('ps_vaults_v1');
           var book = ['I', 'II', 'III', 'IV'].some(function (a) { return r[a] || v[a]; });
-          if (!r.G || (book && new URLSearchParams(location.search).get('act') !== 'G')) return;
+          window.__psGalleryGift = !!r.G;
+          gallery = requested ? !!(book || r.G || v.G || broken) : !!r.G && !book;
+          if (!gallery) return;
           window.__psGallery = true;
           document.documentElement.classList.add('keepers-gallery');
-          // the Gallery is never an outlet's guest room: drop a stale one so its title, exits and farewell stay the Gallery's
-          try { sessionStorage.removeItem('ps_guest_room_v1'); } catch (e) {}
+          // Keep the guest's identity for a later study visit; Gallery engines ignore it here.
           document.title = "The Keeper's Gallery · PuzzleSecret";
           var rn = document.getElementById('roomName'); if (rn) rn.textContent = "THE KEEPER'S GALLERY";
           var mc = document.getElementById('modeChip'); if (mc) mc.hidden = true;
           var st = document.createElement('style'); st.textContent = '#gate2d{display:none!important}'; document.head.appendChild(st);   // the painted switch on the gate (built later in the page)
-        } catch (e) {}
       })();
     </script>
     <script is:inline>
-      // A guest room with its own front door (PinPoint's /pinpoint, 2026-10-13): in BOTH modes its way out
-      // is that door, and the switch to the other mode is hidden, so a cacher is never one tap from the book's homepage.
+      // The equivalent back/exit links follow the same doorway in both renderers.
       (function () {
+        var q = new URLSearchParams(location.search);
+        var target = window.__psGallery ? '/' : '/vault?act=G&from=door' + (q.get('mode') === 'painted' || q.get('flat') === '1' ? '&mode=painted&flat=1' : '');
+        window.__psVaultExitHref = target;
+        var fix = function () {
+          ['#backlink', '.pv-back'].forEach(function (selector) {
+            var link = document.querySelector(selector);
+            if (link) { link.href = target; link.textContent = window.__psGallery ? '◄ the landing' : '◄ the Gallery'; }
+          });
+        };
+        fix();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix);
         try {
           var g = JSON.parse(sessionStorage.getItem('ps_guest_room_v1') || 'null');
           var home = g && /^\/[a-z0-9\-]{1,40}$/.test(String(g.home || '')) ? g.home : '';
-          if (!home) return;
-          var bl = document.getElementById('backlink'); if (bl) { bl.href = home; bl.textContent = '◄ back to the door'; }
+          if (!home || window.__psGallery) return;
           var mc = document.getElementById('modeChip'); if (mc) mc.hidden = true;
           if (g.id === 'pinpoint') {
             document.title = "The Keeper's Study · GCBYBY3";
             var br = document.getElementById('brand'); if (br && br.firstChild && br.firstChild.nodeType === 3) br.firstChild.nodeValue = 'PINPOINT PUZZLER · ';
           }
-          var fix = function () { var pb = document.querySelector('.pv-back'); if (pb) { pb.href = home; pb.textContent = '◄ back to the door'; } };
-          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix); else fix();
         } catch (e) {}
       })();
     </script>
@@ -395,16 +406,17 @@ import Analytics from '@vercel/analytics/astro';
       var seen = function () { try { return sessionStorage.getItem('ps_farewell_v1') === '1'; } catch (e) { return true; } };
       // Returns true when the card was shown (the caller then stays put); false means "just leave".
       window.__vaultFarewell = function (href) {
-        if (guest() || seen()) return false;
+        if (window.__psGallery || guest() || seen()) return false;
         try { sessionStorage.setItem('ps_farewell_v1', '1'); } catch (e) {}
         go.href = href || '/';
+        go.textContent = go.getAttribute('href').indexOf('/vault?act=G') === 0 ? 'Continue to the Gallery' : 'Continue to the landing';
         fw.hidden = false;
         return true;
       };
       document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('#backlink, .pv-back') : null;
-        if (!a || (a.getAttribute('href') || '') !== '/') return;   // guest rooms rewrite these links; leave those alone
-        if (window.__vaultFarewell('/')) e.preventDefault();
+        if (!a || window.__psGallery) return;
+        if (window.__vaultFarewell(window.__psVaultExitHref)) e.preventDefault();
       }, true);
       stay.addEventListener('click', function () { fw.hidden = true; });
       // typing an address must never walk the player or light the painted room's hotspots
@@ -1003,6 +1015,7 @@ import Analytics from '@vercel/analytics/astro';
         var a = document.getElementById(id); if (a) a.href = u.pathname + u.search + u.hash;
       });
       u.searchParams.set('mode', '3d');
+      u.searchParams.delete('flat');
       document.querySelectorAll('#pv3d, .pv-gate-alt').forEach(function (a) {
         a.href = u.pathname + u.search + u.hash;
       });
