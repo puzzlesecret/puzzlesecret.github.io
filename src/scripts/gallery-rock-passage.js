@@ -1,4 +1,5 @@
 import { buildUndercroft } from './undercroft-room.js';
+import { boundWalk, slideWalk, stairFloor, walkRoute, GALLERY_STAIR } from './gallery-walking.js';
 /* The shelf and its concealed stair share the Gallery's world coordinates. The ordinary
    floor keeps its original walk target. Only during the visit do we reveal its cutout. */
 export function buildRockPassage(ctx, mats) {
@@ -42,7 +43,7 @@ export function buildRockPassage(ctx, mats) {
     const part=new THREE.Mesh(geo,mats.boards);part.rotation.x=-Math.PI/2;
     part.position.set((left+right)/2-offset,0,(far+near)/2);parent.add(part);
   }
-  let built=false, hall;
+  let built=false, hall, stairGround, landingGround;
   function revealGeometry() {
     if(built)return;
     built=true;
@@ -75,16 +76,24 @@ export function buildRockPassage(ctx, mats) {
     }
     room.add(seams);
     hall=buildUndercroft(ctx, room, cx, depth, mats);
+    const ramp = new THREE.BufferGeometry();
+    ramp.setAttribute('position', new THREE.Float32BufferAttribute([x0,-depth,z0,x1,-depth,z0,x1,0,z1,x0,0,z1],3));
+    ramp.setIndex([0,2,1,0,3,2]);ramp.computeVertexNormals();
+    const walkMat=new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide});
+    stairGround=new THREE.Mesh(ramp,walkMat);stairGround.name='Walkable Gallery stair ramp';room.add(stairGround);
+    landingGround=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,GALLERY_STAIR.landing-z1),walkMat);
+    landingGround.rotation.x=-Math.PI/2;landingGround.position.set(cx,0,(z1+GALLERY_STAIR.landing)/2);room.add(landingGround);
     hall.light(0,false);
   }
 
   // Each hook resolves once its movement is visible. The dialog can then offer the next action.
-  let animation=null, lifted=false, opened=false, below=false;
+  let animation=null, lifted=false, opened=false, below=false, movementVisit=0;
   function animate(milliseconds, paint) {
     if(animation)animation.finish();
     return new Promise(resolve=>{
+      const generation=movementVisit;
       const start=performance.now();
-      function finish(){paint(1);animation=null;resolve();}
+      function finish(){if(generation===movementVisit)paint(1);animation=null;resolve();}
       if(reduced){finish();return;}
       animation={finish,update(){
         const t=Math.min(1,(performance.now()-start)/milliseconds);
@@ -94,7 +103,7 @@ export function buildRockPassage(ctx, mats) {
     });
   }
   function pose(x,z,y,yaw,pitch) {
-    player.pos.set(x,0,z);player.target.copy(player.pos);ctx.setEye(y);ctx.setView(yaw,pitch);
+    player.pos.set(x,0,z);player.target.copy(player.pos);lastSafe={x,z};ctx.setEye(y-floorHeight(x,z));ctx.setView(yaw,pitch);
   }
   const top={x:x0-0.18,z:z1+0.02,y:1.6,yaw:-0.52,pitch:-1.07};
   function lift(){
@@ -119,36 +128,26 @@ export function buildRockPassage(ctx, mats) {
   function eyeOnStairs(z) {
     return 1.6-depth*THREE.MathUtils.clamp((z1-z)/(z1-z0),0,1);
   }
-  let litAt=null, nearby=null;
+  let litAt=null, nearby=null, lastSafe=null;
+  function floorHeight(x,z){return below ? stairFloor(x,z) : 0;}
   function descend() {
-    below=true;nearby=null;litAt=performance.now()+1000;ctx.playCreak();
-    return animate(2350,t=>{
-      // Step squarely onto the first tread before starting down.
-      const turn=Math.min(1,t/0.17);
-      const walk=Math.max(0,(t-0.17)/0.83);
-      const z=top.z+(bottomZ-top.z)*walk;
-      const pitch=top.pitch+(bottomPitch-top.pitch)*Math.min(1,walk*1.42);
-      pose(top.x+(cx-top.x)*turn,z,eyeOnStairs(z),top.yaw*(1-turn),pitch);
-    });
+    below=true;nearby=null;litAt=performance.now();ctx.stopVoice();ctx.playCreak();
+    // Hand control over on the first tread. The reader walks, stops and turns
+    // on the same ramp with the same wheel/keys as in the room above.
+    pose(cx,z1-.08,eyeOnStairs(z1-.08),0,-.65);
+    return Promise.resolve();
   }
   let backOnLanding=false;
   async function returnToRoom() {
     ctx.playCreak();
-    // Turn away from the register before climbing. Keeping the landing in view
-    // also lets the reader see the underside of the raised hatch on the way out.
-    player.target.copy(player.pos);
-    const start=player.pos.clone(),[fromYaw,fromPitch]=ctx.getView();
-    const angle=Math.atan2(Math.sin(Math.PI-fromYaw),Math.cos(Math.PI-fromYaw));
-    await animate(1000,t=>pose(start.x+(cx-start.x)*t,start.z+(bottomZ-start.z)*t,eyeOnStairs(bottomZ),
-      fromYaw+angle*t,fromPitch+(0.12-fromPitch)*t));
-    await animate(2400,t=>{
-      const z=bottomZ+(landingZ-bottomZ)*t;
-      const pitch=0.12+0.21*Math.sin(Math.PI*t)-0.25*t;
-      pose(cx,z,eyeOnStairs(z),Math.PI-0.24*t,pitch);
-    });
+    const generation=movementVisit;
+    await travelTo(cx,landingZ,Math.PI,-.13);
+    if(generation!==movementVisit)return;
     below=false;backOnLanding=true;
   }
   function close(){
+    movementVisit++;
+    clearGesture(true);
     if(animation)animation.finish();
     if((opened||below)&&!backOnLanding)pose(cx,landingZ,1.6,0,-0.27);
     floor.visible=true;room.visible=false;panel.rotation.z=0;
@@ -158,23 +157,51 @@ export function buildRockPassage(ctx, mats) {
   const {canvas,camera}=ctx;
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   let gesture=null;
+  let holdTimer=null;
+  function clearGesture(stop=false){
+    clearTimeout(holdTimer);holdTimer=null;
+    if(stop && gesture?.hold)player.target.copy(player.pos);
+    gesture=null;
+  }
   const canWalk=()=>below && !animation && !!window.PSRock?.canWalk?.();
   function bounded(x,z){
-    const b=hall.bounds;
-    return [THREE.MathUtils.clamp(x,b.left,b.right),THREE.MathUtils.clamp(z,b.far,b.near)];
+    return boundWalk(x,z,hall.bounds);
   }
   function destination(x,z){
+    if(!canWalk())return;
     const [bx,bz]=bounded(x,z);
     player.target.set(bx,0,bz);
+  }
+  function constrainPlayer(){
+    if(!below || animation || !hall)return;
+    if(!canWalk()){
+      if(lastSafe)player.pos.set(lastSafe.x,0,lastSafe.z);
+      player.target.copy(player.pos);lastSafe={x:player.pos.x,z:player.pos.z};return;
+    }
+    const [x,z]=slideWalk(lastSafe||player.pos,player.pos,hall.bounds);
+    player.pos.set(x,0,z);lastSafe={x,z};ctx.setEye(1.6);
+    if(z>=z1+.25){
+      below=false;backOnLanding=true;player.target.copy(player.pos);ctx.setEye(1.6);
+      window.PSRock.finishWalkUp?.();
+    }
   }
   function focusItem(id){
     const anchor=hall?.anchors.get(id);
     if(!below || !anchor)return;
     const [x,z]=bounded(anchor.x,anchor.z);
-    const start=player.pos.clone(),[yaw,pitch]=ctx.getView();
-    const dy=Math.atan2(Math.sin(anchor.yaw-yaw),Math.cos(anchor.yaw-yaw));
-    return animate(650,t=>pose(start.x+(x-start.x)*t,start.z+(z-start.z)*t,1.6-depth,
-        yaw+dy*t,pitch+(anchor.pitch-pitch)*t));
+    return travelTo(x,z,anchor.yaw,anchor.pitch);
+  }
+  function travelTo(x,z,toYaw,toPitch){
+    const route=walkRoute(player.pos,{x,z},hall.bounds),[yaw,pitch]=ctx.getView();
+    const lengths=route.slice(1).map((p,i)=>Math.hypot(p.x-route[i].x,p.z-route[i].z));
+    const total=lengths.reduce((a,b)=>a+b,0),dy=Math.atan2(Math.sin(toYaw-yaw),Math.cos(toYaw-yaw));
+    return animate(Math.max(650,Math.min(4000,total*500)),t=>{
+      let d=t*total,index=0;
+      while(index<lengths.length-1 && d>lengths[index])d-=lengths[index++];
+      const a=route[index],b=route[index+1],f=lengths[index]>0?Math.min(1,d/lengths[index]):1;
+      const px=a.x+(b.x-a.x)*f,pz=a.z+(b.z-a.z)*f;
+      pose(px,pz,1.6+stairFloor(px,pz),yaw+dy*t,pitch+(toPitch-pitch)*t);
+    });
   }
   const zones={west:'k2',east:'k6',bench:'strip',desk:'register',landing:'stairs'};
   function walkTo(id){return focusItem(zones[id] || id);}
@@ -205,51 +232,53 @@ export function buildRockPassage(ctx, mats) {
     const r=canvas.getBoundingClientRect();
     pointer.set((event.clientX-r.left)/r.width*2-1,1-(event.clientY-r.top)/r.height*2);
     ray.setFromCamera(pointer,camera);
-    return ray.intersectObjects([...hall.targets,hall.ground],false)[0];
+    return ray.intersectObjects([...hall.targets,hall.ground,stairGround,landingGround],false)[0];
   }
   canvas.addEventListener('pointerdown',event=>{
     if(!below)return;
     event.stopImmediatePropagation();
     if(!canWalk() || !event.isPrimary || event.button!==0)return;
-    gesture={id:event.pointerId,x:event.clientX,y:event.clientY,view:ctx.getView(),drag:false};
+    clearGesture();
+    gesture={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,view:ctx.getView(),drag:false,hold:false};
     canvas.setPointerCapture(event.pointerId);
+    holdTimer=setTimeout(()=>{
+      if(!gesture || gesture.drag || !canWalk())return;
+      const hit=pointAt({clientX:gesture.lastX,clientY:gesture.lastY});
+      if(hit && !hit.object.userData.exhibit){gesture.hold=true;destination(hit.point.x,hit.point.z);}
+    },300);
   },true);
   canvas.addEventListener('pointermove',event=>{
     if(!below)return;
     event.stopImmediatePropagation();
     if(!gesture || gesture.id!==event.pointerId || !canWalk())return;
+    gesture.lastX=event.clientX;gesture.lastY=event.clientY;
+    if(gesture.hold){const hit=pointAt(event);if(hit&&!hit.object.userData.exhibit)destination(hit.point.x,hit.point.z);return;}
     const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
-    if(Math.hypot(dx,dy)>6)gesture.drag=true;
+    if(Math.hypot(dx,dy)>6){gesture.drag=true;clearTimeout(holdTimer);}
     if(gesture.drag)ctx.setView(gesture.view[0]-dx*.005,
       THREE.MathUtils.clamp(gesture.view[1]-dy*.004,-1.05,.84));
   },true);
-  canvas.addEventListener('pointercancel',()=>{gesture=null;},true);
+  canvas.addEventListener('pointercancel',()=>clearGesture(true),true);
+  canvas.addEventListener('lostpointercapture',()=>clearGesture(true),true);
+  window.addEventListener('blur',()=>clearGesture(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGesture(true);});
   canvas.addEventListener('pointerup',event=>{
     if(!below)return;
     event.stopImmediatePropagation();
     if(!gesture || event.pointerId!==gesture.id)return;
-    const tapped=!gesture.drag && canWalk();gesture=null;
+    if(gesture.hold){clearGesture(true);return;}
+    const tapped=!gesture.drag && canWalk();clearGesture();
     if(!tapped)return;
     const hit=pointAt(event);
     if(!hit)return;
     const id=hit.object.userData.exhibit;
     if(!id){destination(hit.point.x,hit.point.z);return;}
     player.target.copy(player.pos);
-    if(id==='stairs')window.PSRock.askExit();
+    if(id==='stairs')destination(cx,z1+.35);
     else {focusItem(id);window.PSRock.inspect(id);}
   },true);
-  window.addEventListener('keydown',event=>{
-    if(!below || !canWalk() || event.altKey || event.metaKey || event.ctrlKey)return;
-    const key=event.key.toLowerCase(),[yaw,pitch]=ctx.getView();
-    if(!['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;
-    event.stopImmediatePropagation();event.preventDefault();
-    if(['a','arrowleft','d','arrowright'].includes(key)){
-      ctx.setView(yaw+(['a','arrowleft'].includes(key)?.18:-.18),pitch);return;
-    }
-    const step=['w','arrowup'].includes(key)?.78:-.65;
-    destination(player.target.x-Math.sin(yaw)*step,player.target.z-Math.cos(yaw)*step);
-  },true);
-  return {lift,openStairs,descend,returnToRoom,walkTo,focusItem,close,
+  return {lift,openStairs,descend,returnToRoom,walkTo,focusItem,close,destination,constrainPlayer,floorHeight,
+    finishMovement:()=>animation?.finish(),
     get below(){return below;},
     get soundDepth(){return below ? THREE.MathUtils.clamp((1.6-camera.position.y)/depth,0,1) : 0;},
     tick(){
