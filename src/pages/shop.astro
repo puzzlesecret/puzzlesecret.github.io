@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import QuoteStrip from '../components/QuoteStrip.astro';
 const AMAZON_URL = "https://www.amazon.com/dp/B0HB9K8PXC?tag=puzzlesecret-20";
+const AMAZON_GIFT_URL = "https://www.amazon.com/dp/B0HSWKHV4Z?tag=puzzlesecret-20";   // Large Print Gift Edition
 // Same @id as the homepage Book node, so both pages describe ONE entity
 // rather than two competing ones. The offer URL is deliberately untagged:
 // affiliate parameters do not belong inside structured data.
@@ -20,7 +21,7 @@ const BOOK_LD = {
   "datePublished": "2026-07-24",
   "genre": ["Puzzles", "Sudoku", "Logic and Brain Teasers"],
   "image": "https://puzzlesecret.com/art/cover-v1-360.webp",
-  "description": "200 honest Sudoku puzzles (70 Easy, 80 Medium, 50 Hard), one full-page 9x9 grid per 8.5 x 11 inch page. Hidden among them are shaded cipher digits; decode the words they spell to open three online vaults of free bonus puzzles. Answer keys and a new-to-Sudoku primer included.",
+  "description": "200 honest Sudoku puzzles (70 Easy, 80 Medium, 50 Hard), one full-page 9x9 grid per 8.5 x 11 inch page. Hidden among them are shaded key digits; decode the words they spell to open three online vaults of free bonus puzzles. Answer keys and a new-to-Sudoku primer included.",
   "url": "https://puzzlesecret.com/shop",
   "offers": {
     "@type": "Offer",
@@ -32,13 +33,13 @@ const BOOK_LD = {
 };
 ---
 
-<Layout title="The Keeper's Commissary · PuzzleSecret Shop" description="Buy Sudoku with a Secret, Volume 1 — a $14.99 paperback sudoku book with an escape room hidden inside — on Amazon. Crack its words to earn 350 free bonus puzzles.">
+<Layout title="The Keeper's Commissary · PuzzleSecret Shop" description="Buy Sudoku with a Secret on Amazon: Volume 1, a $14.99 paperback sudoku book with an escape room hidden inside, or the $9.99 Large Print Gift Edition with 75 puzzles of its own.">
   <main class="page-shop">
     <script type="application/ld+json" set:html={JSON.stringify(BOOK_LD)} />
     <div class="shop-hero">
       <p class="eyebrow">The Commissary</p>
       <h1>Books &amp; Vault Rewards</h1>
-      <p class="lede">The hunt starts with the paperback, printed and shipped by Amazon. The bonus puzzles below are free gifts inside the vaults, earned by cracking the book.</p>
+      <p class="lede">The hunt starts with a paperback, printed and shipped by Amazon: Volume 1, or the Large Print Gift Edition. The bonus puzzles below are free gifts inside the vaults, earned by cracking the book.</p>
     </div>
 
     <section class="wrap shop-grid">
@@ -55,7 +56,7 @@ const BOOK_LD = {
             <div class="price-tag">$14.99 <span class="format">Paperback (8.5" × 11")</span></div>
             <ul class="feat-list">
               <li>✦ 200 honest Sudoku puzzles (70 Easy, 80 Medium, 50 Hard)</li>
-              <li>✦ Secret key puzzles hidden among them, each with a shaded cipher digit</li>
+              <li>✦ Secret key puzzles hidden among them, each with a shaded key digit</li>
               <li>✦ 3 escalating decode acts opening 3 web vaults</li>
               <li>✦ Unlocks up to 350 free bonus puzzles on this site</li>
               <li>✦ Full answer keys included in the back</li>
@@ -65,6 +66,34 @@ const BOOK_LD = {
               Buy Volume 1 on Amazon ↗
             </a>
             <p class="sub-fine">Printed and shipped by Amazon — also on Amazon UK, Canada, Australia and Germany</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Large Print Gift Edition (Dan said yes 2026-12-03). Its own puzzles and story; never described as a reprint of Volume 1. -->
+      <article class="product-card featured gift" id="gift-edition" aria-labelledby="giftTitle">
+        <div class="badge-tag gift-tag">The Gift Edition · available now</div>
+        <div class="prod-split">
+          <div class="prod-img-wrap">
+            <img src="/art/cover-v1-gift-01.webp" alt="Sudoku with a Secret: Large Print Gift Edition, 75 Puzzles to the Keeper's Vault — book cover" width="540" height="699" class="prod-cover" loading="lazy" />
+          </div>
+          <div class="prod-details">
+            <p class="gift-label">Large Print Gift Edition</p>
+            <h2 id="giftTitle">Sudoku with a Secret</h2>
+            <p class="sub">75 Puzzles to the Keeper's Vault — by Dan Herlehy</p>
+            <div class="price-tag">$9.99 <span class="format">Paperback (8.5" × 11")</span></div>
+            <ul class="feat-list">
+              <li>✦ 75 puzzles of its own: 25 Easy, 25 Medium, 25 Hard, one big puzzle per page</li>
+              <li>✦ Different puzzles from Volume 1, so there are no repeats if you own both</li>
+              <li>✦ Its own Keeper's story: three letters, an ending, and his notes beneath the puzzles</li>
+              <li>✦ Hidden keys lead into three decoding challenges and the Keeper's online rooms</li>
+              <li>✦ A playable puzzle on the front cover, and printed solutions in the back</li>
+              <li>✦ Stands on its own: a gift, or a first sudoku book</li>
+            </ul>
+            <a href={AMAZON_GIFT_URL} target="_blank" rel="noopener" class="btn-buy btn-gift">
+              Buy the Gift Edition on Amazon ↗
+            </a>
+            <p class="sub-fine">Printed and shipped by Amazon — also on Amazon UK, Canada, Australia and Germany. The deepest vault on this site belongs to Volume 1.</p>
           </div>
         </div>
       </article>
@@ -165,6 +194,13 @@ const BOOK_LD = {
     .btn-buy { display: inline-block; padding: 16px 36px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: #1a1206; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-radius: 8px; box-shadow: 0 8px 24px rgba(246,178,60,.35); transition: transform .2s, box-shadow .2s; }
     .btn-buy:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(246,178,60,.5); }
     .sub-fine { font-size: 12px; font-style: italic; color: var(--ash-dim); margin-top: 10px; }
+    /* Gift Edition panel: cool silver-blue (the colour of its picture-rail mat) so it never reads as Volume 1 */
+    .product-card.featured.gift { border-color: rgba(185,199,216,.55); }
+    #gift-edition { scroll-margin-top: 96px; }
+    .gift-tag { background: linear-gradient(180deg, #e3ebf4, #b9c7d8); box-shadow: 0 4px 12px rgba(185,199,216,.35); }
+    .gift-label { display: inline-block; font-family: var(--display); font-size: 17px; font-weight: 700; color: #1a1206; background: linear-gradient(180deg, #e3ebf4, #b9c7d8); border-radius: 6px; padding: 5px 12px; margin-bottom: 10px; }
+    .btn-gift { background: linear-gradient(180deg, #e3ebf4, #b9c7d8); box-shadow: 0 8px 24px rgba(185,199,216,.3); }
+    .btn-gift:hover { box-shadow: 0 12px 32px rgba(185,199,216,.45); }
 
     .redeem-card { background: rgba(185,143,82,.06); border: 1px dashed rgba(246,178,60,.35); border-radius: 12px; padding: 30px; text-align: center; }
     .redeem-inner h3 { font-family: var(--display); font-size: 20px; color: var(--gold); margin-bottom: 8px; }

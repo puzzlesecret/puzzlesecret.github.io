@@ -9,7 +9,7 @@ export const VOLUMES = Object.freeze([
 ]);
 export const BOOKS = Object.freeze([
   { id: 'v1-original', volumeId: 'v1', title: 'Sudoku with a Secret', editionLabel: 'Original · Volume I', editionType: 'original', puzzleCount: 200, cover: '/art/cover-v1-360.webp', helpUrl: '/hints', solutionsUrl: null, roomSetId: 'v1', entryReady: true, publicationStatus: 'published' },
-  { id: 'v1-gift-01', volumeId: 'v1', title: 'Sudoku with a Secret', editionLabel: 'Large Print Gift Edition', editionType: 'gift', puzzleCount: 75, cover: '/art/cover-v1-gift-01.webp', helpUrl: '/start?book=v1-gift-01#book-help', solutionsUrl: '/gift/solutions', roomSetId: 'v1', entryReady: true, publicationStatus: 'in-preparation' },
+  { id: 'v1-gift-01', volumeId: 'v1', title: 'Sudoku with a Secret', editionLabel: 'Large Print Gift Edition', editionType: 'gift', puzzleCount: 75, cover: '/art/cover-v1-gift-01.webp', helpUrl: '/start?book=v1-gift-01#book-help', solutionsUrl: '/gift/solutions', roomSetId: 'v1', entryReady: true, publicationStatus: 'published' },
 ]);
 export function getBook(id) { return BOOKS.find((book) => book.id === id); }
 export function getBooksForVolume(volumeId, books = BOOKS) { return books.filter((book) => book.volumeId === volumeId && book.entryReady); }

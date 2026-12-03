@@ -11,6 +11,7 @@ const keeperFirstLine =
 // tags, and the old amzn.to link carried a stale search session. tag= is the
 // Associates ID (site links only; NEVER in email or print — Associates ToS).
 const AMAZON_URL = "https://www.amazon.com/dp/B0HB9K8PXC?tag=puzzlesecret-20";   // Volume 1, $14.99
+const AMAZON_GIFT_URL = "https://www.amazon.com/dp/B0HSWKHV4Z?tag=puzzlesecret-20";   // Large Print Gift Edition (Dan said yes 2026-12-03)
 const volumes = [
   { rn: "I", c: "var(--v1)", rgb: "255,180,72", img: "/art/door-v10.webp", name: "The Keeper's Vault", active: true },
   { rn: "II", c: "var(--v2)", rgb: "70,210,135", img: "/art/door-v2.webp", name: "The Corsair's Chart" },
@@ -280,6 +281,7 @@ const HOME_LD = {
             <p class="hb-text"><span class="hb-new">New here?</span> It's a paperback sudoku book with an escape room hidden inside. <span class="hb-price" data-ps-price>200 puzzles · easy to hard</span></p>
             <a class="hb-btn" href={AMAZON_URL} target="_blank" rel="noopener">Get the book ↗</a>
           </div>
+          <p class="hb-gift reveal" style="--d:.6s">Buying a gift? <a href="#gift-pick">See the Large Print Gift Edition ↓</a></p>
           <!-- The quiet review note (Option B, Dan 2026-11-09): only for a browser that spoke one of the BOOK's words,
                only on a later visit, never beside a gift, never tied to one. Shown by public/js/review-ask.js. -->
           <aside class="review-ask" id="reviewAsk" aria-label="A note from the author" hidden>
@@ -331,6 +333,7 @@ const HOME_LD = {
           <article class="card card-buy">
             <h3>Don't have it yet?</h3>
             <p><strong>Sudoku with a Secret · Volume 1</strong> — 200 puzzles, 3 vaults, one hidden password. $14.99 in paperback. Or try 200 free puzzles here first.</p>
+            <p class="gift-also">Shopping for a gift, or a first sudoku book? <a href="#gift-pick">See the Large Print Gift Edition ↓</a></p>
             <p class="explain-link">New here? <a href="/escape-room-sudoku-book">Read how a sudoku book can hide an escape room</a> — the whole mechanic, explained. Never done a sudoku? <a href="/how-to-play-sudoku">Start with the one rule</a>.</p>
             <QuoteStrip />
             <div class="card-actions">
@@ -344,6 +347,28 @@ const HOME_LD = {
             <a class="btn ghost" href="/newsletter">The Keeper's list</a>
           </article>
         </div>
+
+        <!-- TWO BOOKS (Dan said yes 2026-12-03): Volume 1 stays primary; the Gift Edition is clearly its own, large-print book. -->
+        <p class="eyebrow" id="books">Two books, one Keeper</p>
+        <h2 class="h-serif">Pick the one that suits the solver.</h2>
+        <div class="books2">
+          <article class="b2 b2-v1">
+            <p class="b2-kicker">For yourself: the full challenge</p>
+            <a class="b2-cover" href={AMAZON_URL} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/art/cover-v1-360.webp" width="360" height="466" alt="" loading="lazy" /></a>
+            <h3>Volume 1: Crack the Keeper's Vault</h3>
+            <p>200 puzzles across three acts (70 easy, 80 medium, 50 hard), one per page, and every vault on this site, the deepest included.</p>
+            <a class="btn" href={AMAZON_URL} target="_blank" rel="noopener">Get Volume 1 on Amazon ↗</a>
+          </article>
+          <article class="b2 b2-gift" id="gift-pick">
+            <p class="b2-kicker">For a gift, or a first sudoku book</p>
+            <a class="b2-cover" href={AMAZON_GIFT_URL} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/art/cover-v1-gift-01.webp" width="540" height="699" alt="" loading="lazy" /></a>
+            <p class="b2-label">Large Print Gift Edition</p>
+            <h3>75 Puzzles to the Keeper's Vault</h3>
+            <p>75 puzzles of its own (25 easy, 25 medium, 25 hard), one big puzzle per page, with its own Keeper's story and printed solutions. Different puzzles from Volume 1, so there are no repeats if you own both.</p>
+            <a class="btn btn-gift" href={AMAZON_GIFT_URL} target="_blank" rel="noopener">Get the Gift Edition on Amazon ↗</a>
+          </article>
+        </div>
+        <p class="books2-foot">Each book stands on its own, and words from either one open the Keeper's online rooms.</p>
 
         <!-- FIVE FREE PUZZLES, TODAY — a fresh set every morning, played right here -->
         <p class="eyebrow" id="five-anchor">Five free puzzles · today only</p>
@@ -1023,7 +1048,7 @@ const HOME_LD = {
       .voice-info p { margin: 0 0 10px; line-height: 1.5; text-align: left; }
       .keeper-replay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid #b98f5266; border-radius: 50%; color: #d8af60; background: transparent; cursor: pointer; }
       .keeper-replay:hover { background: #d8af601a; border-color: #d8af60; }
-      .scene.live .hero-book, .scene.live .pin-find, .scene.live .review-ask { display: none; }
+      .scene.live .hero-book, .scene.live .hb-gift, .scene.live .pin-find, .scene.live .review-ask { display: none; }
       .entry-status { color: #f2e9d6; max-width: 46ch; margin-top: 12px; font-size: 17px; }
       .entry-status:empty, #audioStatus:empty, #micStatus:empty { display: none; }
       .entry-continue { display: inline-flex; min-height: 48px; align-items: center; padding: 10px 18px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold-hi); }
@@ -1295,6 +1320,8 @@ const HOME_LD = {
       .hb-price { display: block; margin-top: 3px; font-size: 13px; letter-spacing: .06em; color: var(--ash); }
       .hb-btn { flex: none; padding: 10px 14px; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #1a1206; font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
       .hb-btn:hover { filter: brightness(1.08); }
+      .hb-gift { max-width: 560px; margin: 6px auto 0; text-align: center; font-size: 15px; color: #e9e1cc; }
+      .hb-gift a { color: #dfe8f2; text-decoration: underline; text-underline-offset: 3px; }
       @media (max-width: 480px) { .hero-book { display: grid; grid-template-columns: 44px 1fr; grid-template-areas: "c t" "c b"; column-gap: 12px; row-gap: 7px; padding: 9px 12px; } .hb-cover { grid-area: c; } .hb-cover img { width: 44px; } .hb-text { grid-area: t; font-size: 13.5px; } .hb-new { display: none; } .hb-price { display: inline; margin: 0 0 0 4px; font-size: 12px; } .hb-btn { grid-area: b; justify-self: start; padding: 8px 14px; font-size: 11px; } }
       .side { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-style: italic; color: var(--ash); font-size: 17px; margin-top: 4px; }
       .side a { display: inline-block; padding-top: 9px; margin-bottom: 9px; text-shadow: 0 1px 8px #000; color: #cfc6b0; border-bottom: 1px solid rgba(154,146,127,.3); padding-bottom: 1px; transition: color .3s, border-color .3s; }
@@ -1387,6 +1414,20 @@ const HOME_LD = {
       .card h3 { font-family: var(--display); font-weight: 600; font-size: 20px; color: var(--ivory); margin-bottom: 10px; }
       .card p { color: var(--ash); font-size: 16.5px; line-height: 1.5; margin-bottom: 18px; }
       .card p strong { color: var(--ivory); }
+      .gift-also a, .card .gift-also a { color: #dfe8f2; }
+      #books, #gift-pick { scroll-margin-top: 84px; }
+      .books2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 28px 0 14px; }
+      .b2 { padding: 26px 24px; border-radius: 12px; display: flex; flex-direction: column; align-items: flex-start; }
+      .b2-v1 { border: 1px solid rgba(246,178,60,.4); background: linear-gradient(180deg, rgba(40,32,18,.6), rgba(16,12,6,.6)); }
+      .b2-gift { border: 1px solid rgba(185,199,216,.55); background: linear-gradient(180deg, rgba(26,30,38,.7), rgba(12,14,18,.7)); }
+      .b2-kicker { font-family: var(--display); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ash); margin-bottom: 14px; }
+      .b2-cover img { display: block; width: 150px; height: auto; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.6); margin-bottom: 16px; }
+      .b2 h3 { font-family: var(--display); font-weight: 600; font-size: 20px; color: var(--ivory); margin-bottom: 10px; }
+      .b2 p { color: var(--ash); font-size: 16.5px; line-height: 1.5; margin-bottom: 18px; }
+      .b2 .btn { margin-top: auto; }
+      .b2-label { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 17px; color: #14171c !important; background: linear-gradient(180deg, #e3ebf4, #b9c7d8); border-radius: 6px; padding: 5px 12px; margin-bottom: 10px !important; }
+      .btn.btn-gift { background: linear-gradient(180deg, #e3ebf4, #b9c7d8); color: #14171c; }
+      .books2-foot { text-align: center; font-style: italic; color: var(--ash); font-size: 15.5px; margin-bottom: 64px; }
       .card-buy { border-color: rgba(246,178,60,.35); background: linear-gradient(180deg, rgba(40,32,18,.6), rgba(16,12,6,.6)); }
       .explain-link { font-size: 14px; font-style: italic; color: var(--ash-dim); margin: 10px 0 14px; }
       .explain-link a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
@@ -1439,6 +1480,7 @@ const HOME_LD = {
 
       @media (max-width: 720px) {
         .cards { grid-template-columns: 1fr; }
+        .books2 { grid-template-columns: 1fr; }
         .soonstrip { grid-template-columns: repeat(2, 1fr); }
         .tile { width: 40px; height: 50px; font-size: 21px; }
         .liveblock { width: 92vw; align-items: center; }
