@@ -31,10 +31,11 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     catch { }
     const earned = new Set(Array.isArray(raw.earned) ? raw.earned.filter(x => IDS.includes(x)) : []);
     let dial = Number.isInteger(raw.dial) && raw.dial >= 550 && raw.dial <= 950 && raw.dial % 10 === 0 ? raw.dial : 550;
-    let kettleMode = 'home', boil = 0, radioOn = false, current = null, returnFocus = null, navigationVisit=0,clockAmount = earned.has('clock') ? 1 : 0, frameAmount = earned.has('frame') ? 1 : 0, drawerAmount = earned.has('chart') ? 1 : 0, steamView = 0;
+    let clockClosed=raw.clockReturned===true;
+    let kettleMode = 'home', boil = 0, radioOn = false, current = null, returnFocus = null, navigationVisit=0,clockAmount = earned.has('clock')&&!clockClosed ? 1 : 0, frameAmount = earned.has('frame') ? 1 : 0, drawerAmount = earned.has('chart') ? 1 : 0, steamView = 0;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const save = () => { try {
-        localStorage.setItem(STORE, JSON.stringify({ earned: [...earned], dial }));
+        localStorage.setItem(STORE, JSON.stringify({ earned: [...earned], dial, clockReturned:clockClosed }));
     }
     catch { } };
     const B = (w, h, d, mat, x, y, z, parent = scene) => box(w, h, d, mat, x, y, z, 0, parent);
@@ -280,6 +281,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     const NOTES = { steam: 'A ship is engraved in the glass. A small clock is scratched beside it. The glass hid the drawing until the steam reached it.', clock: 'There is a note on the back of the case. Its writing runs the other way. A hand mirror rests by the chart.', mirror: NOTE, frame: COURSE, chart: 'A programme slip in the table reads: Evening programme · Dial 740.', radio: 'A short original dance-band-style tune fills the receiver. Your station is marked; you can stop or replay it whenever you like.' };
     function download(id) { const blob = new Blob([discoveryCardSVG(id)], { type: 'image/svg+xml;charset=utf-8' }), u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'Gallery-' + id + '-prize-card.svg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
     function prize(id) { current = id; shell(TITLES[id]); picture(discoveryCardSVG(id)); para(NOTES[id], 'gd-note'); const items = [['Save prize card', () => download(id)], ['My prize cards', collection]];
+        if(id==='clock'||id==='mirror')items.unshift(['Return the clock to its place',()=>returnClock(true)]);
         if(id!=='radio')items.push(['Look at the discovery in the room',()=>viewReveal(id)]);
         if(id==='chart')items.push(['Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}]);
         if (NEXT[id])
@@ -339,7 +341,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         if (id === 'clock') {
             shell('The clock’s loose lower corner');
             para('The hands keep their time even when the case is moved. The lower corner feels loose. A small pull leaves room to see its back.');
-            actions(earned.has(id) ? [['Inspect the note and prize card', () => prize(id)], [clockClosed ? 'Pull the case forward' : 'Push the case back', () => { clockClosed = !clockClosed; render(id); }]] : [['Pull the clock forward', () => { clockClosed = false; award(id); prize(id); }]]);
+            actions(earned.has(id) ? [['Inspect the note and prize card', () => prize(id)], [clockClosed ? 'Pull the case forward' : 'Return the clock to its place', () => { if(!clockClosed)returnClock(true);else{clockClosed=false;save();render(id);} }]] : [['Pull the clock forward', () => { clockClosed = false; award(id); prize(id); }]]);
             return;
         }
         if (id === 'mirror') {
@@ -430,7 +432,14 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
             return;
         }
     }
-    let clockClosed = false, cabinetClosed = false, drawerClosed=false, mirrorAtClock = earned.has('mirror');
+    let cabinetClosed = false, drawerClosed=false, mirrorAtClock = earned.has('mirror')&&!clockClosed;
+    function returnClock(showFront=false){
+        clockClosed=true;mirrorAtClock=false;
+        mirror.position.set(-.64,.62,1.78);mirror.rotation.set(-1.2,0,.25);mirror.scale.setScalar(1);
+        mirrorFace.material.map=null;mirrorFace.material.needsUpdate=true;
+        save();
+        if(showFront){viewReveal('clock');ctx.showCaption('The clock is back in its place. Its face and front door are in view.',5500);}
+    }
     function finishSteam() {
         award('steam');
         if (current === 'steam' && dialog.open)
@@ -508,5 +517,5 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         needle.position.x = -2.89 + (dial - 550) / 400 * .24;
         pilot.material.color.setHex(radioOn ? 0xffbc68 : 0x9c7747);
     }
-    return { open, menu, collection, tick, placeOnStove, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
+    return { open, menu, collection, tick, placeOnStove, returnClock, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
 }
