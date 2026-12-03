@@ -4559,6 +4559,8 @@ if (GALLERY) {
     paperBall: paperBallFn, paperMat: paperBallMat, EV: PS_EV,
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
+    playGalleryRadio:(on)=>{initAudio();startAmbient();galleryAudio?.setRadio(on);},
+    cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;},
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
   }); } catch (e) { location.replace(paintedDestination()); throw e; }

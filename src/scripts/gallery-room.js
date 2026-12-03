@@ -3,6 +3,7 @@ import { buildCabin } from './gallery-cabin.js';
 import { buildWinterForest } from './gallery-winter-forest.js';
 import { buildFrontDoor } from './gallery-front-door.js';
 import { buildGalleryStove } from './gallery-stove.js';
+import { buildGalleryDiscoveries } from './gallery-discoveries.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /* THE KEEPER'S GALLERY — the front room (Dan, 2026-11-24).
@@ -471,6 +472,7 @@ export function buildGallery(ctx) {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   addEventListener('keydown', (e) => { if (!overlay.hidden && e.key === 'Escape') { close(); e.stopPropagation(); } }, true);
   function card(kicker, title, parts, buttons) {
+    ctx.cancelGalleryWalk?.();
     if (overlay.hidden) lastFocus = document.activeElement;
     onClose = null; overlay.textContent = '';
     const c = el('div', 'g-card'); c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', kicker);
@@ -521,6 +523,7 @@ export function buildGallery(ctx) {
     const r = SCRAPS.indexOf(s);
     const n = st.found.length;
     const btns = n === 4 ? [{ text: 'Put them together', gold: true, fn: openGrid }, { text: 'Later', fn: close }] : [{ text: 'Keep looking', fn: close }];
+    if(id==='kettle')btns.push({text:'Try the kettle on the stove',fn:()=>{close();discoveries.open('steam');}});
     card('A SCRAP · ' + n + ' OF 4 FOUND', null, [el('p', 'g-row', ROW_TEXT(r)), s.line, ...(n < 4 ? [el('p', 'g-note', (4 - n) + (4 - n === 1 ? ' more is' : ' more are') + ' somewhere in this room.')] : [])], btns);
     if (id === 'floor') { ball.visible = false; ballHit.raycast = () => {}; }
   }
@@ -641,6 +644,7 @@ export function buildGallery(ctx) {
 
   /* ---------- the room list (walk to anything without steering) ---------- */
   const LIST = [
+    ['New discoveries',()=>discoveries.menu()], ['My prize cards',()=>discoveries.collection()],
     ['The visitors’ book', () => ctx.openVisitorsBook()], ['The globe', () => visit('globe', ctx.openGlobeView)],
     ['Your gift', () => act('ggift', parcelHit)], ['Door to Vault I', () => act('gdoor', doorHit)],
     ['The window', () => act('gwindow', win)], ['The couch' + (st.found.includes('couch') ? ' ✓' : ''), () => act('gcouch', cparts[0])],
@@ -672,6 +676,7 @@ export function buildGallery(ctx) {
   function act(kind, obj) {
     const u = (obj && obj.userData) || {};
     switch (kind) {
+      case 'gdiscovery': discoveries.open(u.discovery, u.discovery==='clock'||(u.discovery==='frame'&&obj.parent===frames[2].parent)); return true;
       case 'vbookTable': ctx.openVisitorsBook(); return true;
       case 'globe': visit('globe', ctx.openGlobeView); return true;
       case 'globePlaque': visit('globe', () => ctx.showCaption('From every corner they come. The same visitors’ book, and the same visitor pins, in all my rooms.', 6500)); return true;
@@ -691,9 +696,9 @@ export function buildGallery(ctx) {
       case 'gdoor': ctx.goThen(-1.5, -2.95, () => { look(-1.5, 1.4, -3.9); ctx.openWordbox('first'); }); return true;
       case 'ggift': go(u, () => ctx.openReward('G')); return true;
       case 'gwindow': go(u, () => ctx.showCaption(st.done ? SAY.windowAfter : SAY.window, 6500)); return true;
-      case 'gsay': go(u, () => ctx.showCaption(SAY[u.say] || '…', 6000)); return true;
+      case 'gsay': go(u, () => {if(u.say==='stove'&&discoveries.inspect().kettleMode!=='home')discoveries.placeOnStove();else ctx.showCaption(SAY[u.say] || '…', 6000);}); return true;
       case 'gupside': go(u, () => { ctx.playThud(); card('INSIDE THE UPSIDE-DOWN BOOK', null, ['A slip of paper, in his hand:', el('p', 'g-title', nextHint() || 'Things in this house are not where they belong. Try the things I use every day.')]); }); return true;
-      case 'gkettle': go(u, () => { if (st.found.includes('kettle')) ctx.showCaption(SAY.kettle, 5000); else { ctx.showCaption(SAY.kettle, 4000); foundScrap('kettle'); } }); return true;
+      case 'gkettle': if(st.found.includes('kettle'))discoveries.open('steam');else go(u,()=>foundScrap('kettle')); return true;
       case 'gcouch': go(u, () => { if (st.found.includes('couch')) ctx.showCaption(SAY.couch, 5000); else { ctx.showCaption(SAY.couch, 4000); foundScrap('couch'); } }); return true;
       case 'gscrap': go(u, () => foundScrap('floor')); return true;
       case 'gchair':
@@ -717,7 +722,7 @@ export function buildGallery(ctx) {
         if (st.gridSolved && !st.done) { ctx.showCaption(SAY.clock, 5000); openClock(); }
         else ctx.showCaption(st.done ? 'A quarter of an hour slow. Still. Thank you for not putting it right.' : SAY.clock, 7000);
       }); return true;
-      case 'gradio': go(u, () => ctx.showCaption(SAY.radio, 6000)); return true;
+      case 'gradio': discoveries.open('radio'); return true;
     }
     return false;
   }
@@ -729,11 +734,13 @@ export function buildGallery(ctx) {
   }
 
   /* ---------- per frame ---------- */
+  const discoveries=buildGalleryDiscoveries({ctx,mats,tap,kettle,kettleHit,clock,frameHit:frames[2],stoveVisual,recoverPaper:()=>{if(!st.found.includes('kettle')){foundScrap('kettle');return false;}return true;}});
   let hintAt = 0;
   function tick(dt, t) {
     passage.tick();
     winterForest.tick(dt);
     stoveVisual.tick(dt);
+    discoveries.tick(dt,t);
     if (onChair && Math.hypot(player.pos.x - CHAIR.x, player.pos.z - CHAIR.z) > 0.35) { onChair = false; ctx.setEye(1.6); ctx.showCaption(SAY.chairDown, 2500); if (!st.found.includes('chair')) { tickMat.map = sheetTex; tickMat.needsUpdate = true; } }
     if (hud.hidden && ctx.isEntered && ctx.isEntered()) hud.hidden = false;
     parcelGlow.material.opacity = 0.25 + 0.15 * Math.sin(t * 2.2);
@@ -758,12 +765,13 @@ export function buildGallery(ctx) {
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
     get soundDepth(){return passage.soundDepth;},
+    get discoveries(){return discoveries;},
     walkToPoint: passage.destination,
     constrainPlayer: passage.constrainPlayer,
     floorHeight: passage.floorHeight,
     activate: (kind, obj) => act(kind, obj),
     tick,
-    overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen(),
+    overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen() || discoveries.isOpen,
     arrival: SAY.arrival,
   };
 }

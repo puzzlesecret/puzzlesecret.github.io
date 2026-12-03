@@ -1,4 +1,5 @@
 import { createCellarAmbience } from './gallery-cellar-sound.js';
+import { createGalleryRadio } from './gallery-radio.js';
 // Quiet cabin ambience, generated locally. No samples, requests or timers.
 // Source positions match the modeled stove, east window and north vault door.
 export const GALLERY_SOUND_SOURCES = Object.freeze({
@@ -43,6 +44,7 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   for (let i = 0; i < samples.length; i++) samples[i] = random() * 2 - 1;
   // Keep the approved upstairs random sequence unchanged at depth zero.
   const cellar = createCellarAmbience(ctx, bus);
+  const radio = createGalleryRadio(ctx, bus);
   function noise(destinationNode, frequency, volume, offset = 0) {
     const source = own(ctx.createBufferSource()); source.buffer = noiseBuffer; source.loop = true;
     const lp = filter('lowpass', frequency), level = gain(volume);
@@ -132,6 +134,7 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
     const amount = Math.max(0, Math.min(1, Number(depth) || 0));
     lastMix = gallerySoundMix(position, yaw, amount);
     cellar.update(position, yaw, amount, time);
+    radio.update(position,yaw,amount,time);
     for (const [key, value] of Object.entries(lastMix)) {
       emitters[key].level.gain.setTargetAtTime(value.gain, time, 0.22);
       if (emitters[key].pan.pan) emitters[key].pan.pan.setTargetAtTime(value.pan, time, 0.22);
@@ -146,9 +149,10 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
     if (disposed) return;
     disposed = true;
     cellar.dispose();
+    radio.dispose();
     for (const s of sources) { try { s.stop(); } catch {} s.onended = null; }
     for (const n of nodes) n.disconnect();
     nodes.clear(); sources.clear();
   }
-  return { update, dispose, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect() }) };
+  return { update, dispose, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect() }) };
 }
