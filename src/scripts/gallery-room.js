@@ -665,7 +665,7 @@ export function buildGallery(ctx) {
     ['By the front door', () => st.found.includes('floor') ? ctx.showCaption('You found the scrap by the front door.', 4500) : act('gscrap', ballHit)],
     ['The bookcase', () => act('gsay', bcParts[0])], ['The upside-down book', () => act('gupside', upside)],
     ['The pencil tin', () => act('gsay', lbParts[0])], ['The stove', () => act('gsay', sParts[0])],
-    ['Leave the house', () => card('LEAVE THE HOUSE?', null, ['Back to the front page. Your scraps and the path stay as they are.'], [{ text: 'Leave', gold: true, fn: () => { close(); ctx.activate('exit', ctx.exitHit); } }, { text: 'Stay', fn: close }])],
+    ['Leave the house', () => ctx.confirmExit()],
   ];
   function openList() {
     const g = el('div', 'g-list');

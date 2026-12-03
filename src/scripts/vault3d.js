@@ -2357,7 +2357,7 @@ const overlayOpen = () => !rewardEl.hidden || !document.getElementById('wordbox'
   || !document.getElementById('lockbox').hidden || !document.getElementById('tilecard').hidden || !document.getElementById('roundEnd').hidden
   || !document.getElementById('pageview').hidden || !document.getElementById('desk').hidden
   || !document.getElementById('notebook').hidden || !document.getElementById('draft').hidden
-  || !(document.getElementById('farewell')?.hidden ?? true) || gvOpen || !!(galleryRoom && galleryRoom.overlayOpen());
+  || !(document.getElementById('farewell')?.hidden ?? true) || !!document.getElementById('galleryExit')?.open || gvOpen || !!(galleryRoom && galleryRoom.overlayOpen());
 
 const walkFloors = () => (GALLERY ? [floor] : [floor, corrFloor, libFloor, corr2Floor, v3Floor]);
 function pick(clientX, clientY, targets) {
@@ -2514,6 +2514,11 @@ const walkRing = new THREE.Mesh(
 walkRing.rotation.x = -Math.PI / 2; walkRing.position.y = 0.02; walkRing.visible = false;
 scene.add(walkRing);
 let holdWalk = false, holdTimer = null;
+addEventListener('ps-gallery-exit-confirm', () => {
+  if(!GALLERY)return;
+  clearTimeout(holdTimer);holdTimer=null;holdWalk=false;down=null;dragging=false;walkRing.visible=false;
+  player.target.copy(player.pos);pendingAction=null;
+});
 function walkToward(cx, cy) {
   const fhits = pick(cx, cy, walkFloors());
   if (fhits.length) {
@@ -3029,6 +3034,7 @@ function activate(kind, hitObj) {
     playThud(); markFound('shelf');
     goThen(-1.6, -2.6, () => openBookcase());
   } else if (kind === 'exit') {
+    if(GALLERY){window.__psConfirmGalleryExit();return;}
     goThen(0, 3.05, () => {
       // 2026-11-09: once per tab, a book visitor leaving by the door sees the optional farewell card (vault.astro)
       // with the email box and a "Continue" button that goes on to the landing. Guests never see it.
@@ -4559,7 +4565,7 @@ if (GALLERY) {
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
     playGalleryRadio:(on)=>{initAudio();startAmbient();galleryAudio?.setRadio(on);},
-    cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;},
+    cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;}, confirmExit:()=>window.__psConfirmGalleryExit(),
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
   }); } catch (e) { location.replace(paintedDestination()); throw e; }

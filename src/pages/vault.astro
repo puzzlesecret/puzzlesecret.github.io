@@ -382,6 +382,22 @@ import Analytics from '@vercel/analytics/astro';
   <!-- THE FAREWELL (2026-11-09) — shown once per tab when a book visitor leaves by "the landing" or the 3D exit
        door. Optional email box + a Continue button; never on a gift card, never on the way in, never for guests.
        Leaving needs nothing typed: Continue goes straight on. -->
+  <dialog id="galleryExit" aria-labelledby="galleryExitTitle" aria-describedby="galleryExitText">
+    <h2 id="galleryExitTitle">Are you looking to leave?</h2>
+    <p id="galleryExitText">Leave the Gallery and return to the PuzzleSecret homepage? Your progress is saved.</p>
+    <div class="fw-actions">
+      <button type="button" class="ghost-btn" id="galleryStay" autofocus>Stay in the Gallery</button>
+      <button type="button" class="gold-btn" id="galleryLeave">Leave for the homepage</button>
+    </div>
+  </dialog>
+  <style>
+    #galleryExit { margin:auto;width:min(460px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;padding:28px;background:#e9ddc3;color:#30291e;border:1px solid #806644;border-radius:8px;font:18px/1.5 Georgia,serif;box-shadow:0 18px 65px #0009; }
+    #galleryExit::backdrop { background:#17181199; }
+    #galleryExit h2 { margin:0 0 14px;font:normal 28px/1.2 Georgia,serif; }
+    #galleryExit button { min-height:44px;cursor:pointer; }
+    #galleryExit .ghost-btn { color:#30291e;background:#f6ecd8;border-color:#8a7351; }
+    #galleryExit :focus-visible { outline:3px solid #365d55;outline-offset:3px; }
+  </style>
   <div id="farewell" hidden>
     <div class="fw-card">
       <DailySignup
@@ -402,6 +418,23 @@ import Analytics from '@vercel/analytics/astro';
     (function () {
       var fw = document.getElementById('farewell'), go = document.getElementById('fwGo'), stay = document.getElementById('fwStay');
       if (!fw || !go || !stay) return;
+      var exit = document.getElementById('galleryExit');
+      window.__psConfirmGalleryExit = function () {
+        if (!window.__psGallery || exit.open) return;
+        window.dispatchEvent(new Event('ps-gallery-exit-confirm'));
+        exit.showModal();
+        document.getElementById('galleryStay').focus({preventScroll:true});
+        requestAnimationFrame(function () { if(exit.open)document.getElementById('galleryStay').focus({preventScroll:true}); });
+      };
+      document.getElementById('galleryStay').addEventListener('click', function () { exit.close(); });
+      document.getElementById('galleryLeave').addEventListener('click', function () { exit.close(); location.assign('/'); });
+      exit.addEventListener('keydown', function (e) {
+        if(e.key === 'Tab') {
+          var first=document.getElementById('galleryStay'), last=document.getElementById('galleryLeave');
+          if(e.shiftKey ? document.activeElement===first : document.activeElement===last){e.preventDefault();(e.shiftKey?last:first).focus();}
+        }
+        e.stopPropagation();
+      });
       var guest = function () { try { return !!JSON.parse(sessionStorage.getItem('ps_guest_room_v1') || 'null'); } catch (e) { return false; } };
       var seen = function () { try { return sessionStorage.getItem('ps_farewell_v1') === '1'; } catch (e) { return true; } };
       // Returns true when the card was shown (the caller then stays put); false means "just leave".
@@ -414,8 +447,9 @@ import Analytics from '@vercel/analytics/astro';
         return true;
       };
       document.addEventListener('click', function (e) {
-        var a = e.target && e.target.closest ? e.target.closest('#backlink, .pv-back') : null;
-        if (!a || window.__psGallery) return;
+        var a = e.target && e.target.closest ? e.target.closest('#backlink, .pv-back, .gallery-cabin a[href="/"]') : null;
+        if (!a) return;
+        if (window.__psGallery) { e.preventDefault(); window.__psConfirmGalleryExit(); return; }
         if (window.__vaultFarewell(window.__psVaultExitHref)) e.preventDefault();
       }, true);
       stay.addEventListener('click', function () { fw.hidden = true; });
