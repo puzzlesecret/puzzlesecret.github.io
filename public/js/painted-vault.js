@@ -1097,7 +1097,7 @@
     };
     add('p', "The Keeper’s Gallery", 'gallery-cabin__eyebrow');
     add('h1', 'The front room.');
-    add('p', 'Your fifty easy puzzles are below. My study is through the brass-bound door, and it wants a word from inside a book, not off the back of one. Type it at the front door.');
+    add('p', window.__psGalleryGift === false ? 'The front room beyond the study. The Rock sits by the door, and the Gallery keeps its own small discoveries.' : 'Your fifty easy puzzles are below. My study is through the brass-bound door, and it wants a word from inside a book, not off the back of one. Type it at the front door.');
     add('p', 'The Rock sits on its shelf beside the front door.', 'gallery-cabin__note');
     const actions = document.createElement('div');
     actions.className = 'gallery-cabin__actions';

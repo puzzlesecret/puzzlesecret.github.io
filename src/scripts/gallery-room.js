@@ -234,7 +234,7 @@ export function buildGallery(ctx) {
   const parcelGlow = sprite(0.5, 0.66, 0.72, -1.34, scene, 0.35); parcelGlow.raycast = () => {};
   const parcelHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.36), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   parcelHit.position.set(0.66, 0.68, -1.34); scene.add(parcelHit);
-  tap(parcelHit, 'ggift', 'Your gift: fifty easy puzzles', { stand: [0.05, -1.75], look: [0.66, 0.65, -1.34] });
+  tap(parcelHit, 'ggift', window.__psGalleryGift===false ? 'The Gift Edition parcel' : 'Your gift: fifty easy puzzles', { stand: [0.05, -1.75], look: [0.66, 0.65, -1.34] });
 
   /* ---------- the chair and the field of 75 blank sheets ---------- */
   const CHAIR = { x: -1.85, z: 0.2 };
@@ -464,13 +464,23 @@ export function buildGallery(ctx) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const hud = el('div'); hud.id = 'gHud';
   const bGift = el('button', null, 'Your gift'), bDoor = el('button', null, 'Door to Vault I'), bScraps = el('button'), bList = el('button', null, 'Room list');
+  bGift.hidden = window.__psGalleryGift === false;
   bScraps.id = 'gScraps';
   hud.append(bGift, bDoor, bScraps, bList); hud.hidden = true; document.body.appendChild(hud);
   const overlay = el('div'); overlay.id = 'gOverlay'; overlay.hidden = true; document.body.appendChild(overlay);
   let lastFocus = null, onClose = null;
   const close = () => { overlay.hidden = true; overlay.textContent = ''; const f = onClose; onClose = null; if (f) f(); if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {} lastFocus = null; };
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  addEventListener('keydown', (e) => { if (!overlay.hidden && e.key === 'Escape') { close(); e.stopPropagation(); } }, true);
+  addEventListener('keydown', (e) => {
+    if(overlay.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();close();e.stopPropagation();}
+    if(e.key==='Tab'){
+      const nodes=[...overlay.querySelectorAll('button,a[href],input,select,textarea,[tabindex]')].filter(n=>!n.disabled&&n.tabIndex>=0&&n.getClientRects().length);
+      const first=nodes[0],last=nodes.at(-1),active=document.activeElement;
+      if(first&&(!overlay.contains(active)||(e.shiftKey?active===first:active===last))){e.preventDefault();(e.shiftKey?last:first).focus();}
+      e.stopPropagation();
+    }
+  }, true);
   function card(kicker, title, parts, buttons) {
     ctx.cancelGalleryWalk?.();
     if (overlay.hidden) lastFocus = document.activeElement;
@@ -660,6 +670,7 @@ export function buildGallery(ctx) {
   function openList() {
     const g = el('div', 'g-list');
     LIST.forEach(([label, fn]) => {
+      if(label==='Your gift'&&window.__psGalleryGift===false)return;
       const fixed = label.replace(/ ✓$/, '');
       const done = (fixed === 'The couch' && st.found.includes('couch')) || (fixed === 'The kettle' && st.found.includes('kettle')) || (fixed === 'The chair' && st.found.includes('chair')) || (fixed === 'By the front door' && st.found.includes('floor'));
       const b = el('button', null, fixed + (done ? ' ✓' : '')); b.type = 'button'; b.addEventListener('click', () => { close(); fn(); }); g.appendChild(b);
@@ -694,7 +705,7 @@ export function buildGallery(ctx) {
         return true;
       }
       case 'gdoor': ctx.goThen(-1.5, -2.95, () => { look(-1.5, 1.4, -3.9); ctx.openWordbox('first'); }); return true;
-      case 'ggift': go(u, () => ctx.openReward('G')); return true;
+      case 'ggift': go(u, () => {if(window.__psGalleryGift===false)ctx.showCaption('A parcel for the Gift Edition’s cover-word visitors. There are other things to find around the room.',5500);else ctx.openReward('G');}); return true;
       case 'gwindow': go(u, () => ctx.showCaption(st.done ? SAY.windowAfter : SAY.window, 6500)); return true;
       case 'gsay': go(u, () => {if(u.say==='stove'&&discoveries.inspect().kettleMode!=='home')discoveries.placeOnStove();else ctx.showCaption(SAY[u.say] || '…', 6000);}); return true;
       case 'gupside': go(u, () => { ctx.playThud(); card('INSIDE THE UPSIDE-DOWN BOOK', null, ['A slip of paper, in his hand:', el('p', 'g-title', nextHint() || 'Things in this house are not where they belong. Try the things I use every day.')]); }); return true;
@@ -772,6 +783,6 @@ export function buildGallery(ctx) {
     activate: (kind, obj) => act(kind, obj),
     tick,
     overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen() || discoveries.isOpen,
-    arrival: SAY.arrival,
+    arrival: window.__psGalleryGift===false ? 'The front room. I dropped something on the way in. Look at the ordinary things twice.' : SAY.arrival,
   };
 }

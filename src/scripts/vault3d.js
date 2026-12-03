@@ -135,7 +135,7 @@ function paintedDestination() {
   return '/vault?' + query.toString();
 }
 let galleryRoom = null;   // set near the end of this file when GALLERY (declared early: activate/overlayOpen read it)
-const GALLERY_ENTRY = 'The front room. Your fifty are on the end table. My study is through that door. It wants a word from inside a book.';
+const GALLERY_ENTRY = window.__psGalleryGift === false ? 'The front room. Look at the ordinary things twice. My study is through the brass-bound door.' : 'The front room. Your fifty are on the end table. My study is through that door. It wants a word from inside a book.';
 const GUEST = (() => {
   if (GALLERY) return null;   // the Gallery is the book's study, never an outlet's guest room
   try {
@@ -589,7 +589,7 @@ box(4, 4.6, 0.1, M.dark, 0, 2.2, 5.6);                        // darkness beyond
 const exitHit = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 0.5),
   new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
 exitHit.position.set(0, 1.6, 4.1); scene.add(exitHit);
-exitHit.userData = { kind: 'exit', label: 'The door you came in by — back to the beginning' };
+exitHit.userData = { kind: 'exit', label: GALLERY ? 'The front door — outside' : 'The door you came in by — into the Gallery' };
 sprite(2.4, 0, 1.4, 4.35, scene, 0.4);                        // faint glow in the doorway
 
 /* ---- desk group (diagonal, chair behind — concept v4) ---- */
@@ -3032,10 +3032,11 @@ function activate(kind, hitObj) {
     goThen(0, 3.05, () => {
       // 2026-11-09: once per tab, a book visitor leaving by the door sees the optional farewell card (vault.astro)
       // with the email box and a "Continue" button that goes on to the landing. Guests never see it.
-      if (!GUEST && !GALLERY && window.__vaultFarewell && window.__vaultFarewell('/')) return;   // the Gallery has no sign-up box
-      showCaption('Back to the beginning. The door remembers you.', 2400);
+      const destination = window.__psVaultExitHref || (GALLERY ? '/' : '/vault?act=G&from=door');
+      if (!GUEST && !GALLERY && window.__vaultFarewell && window.__vaultFarewell(destination)) return;
+      showCaption(GALLERY ? 'Outside again. The door remembers you.' : 'Into the Gallery. The door remembers you.', 2400);
       fadeEl.classList.remove('clear');
-      setTimeout(() => { window.location.href = GUEST ? GUEST.home : '/'; }, 900);
+      setTimeout(() => { window.location.href = destination; }, 900);
     });
   } else if (kind === 'door2' || kind === 'door3') {
     const D = DOORS[kind];
@@ -3926,9 +3927,7 @@ function guestDoorLine() {
 }
 if (GUEST) {
   DOORS.door2.kicker = GUEST.door2Kicker;
-  // a guest room's way out is its own door, never the book's homepage
-  const bl = document.getElementById('backlink');
-  if (bl && GUEST.home !== '/') { bl.href = GUEST.home; bl.textContent = '◄ back to the door'; }
+  // The page owns every entrance/exit equivalent, including guest rooms.
   // A guest who arrived without the door and spoke the word at the desk: the room is rebuilt as theirs.
   // (submitWord stashes the room; here we only need the flag for the first-word box's wording.)
   DOORS.first.kicker = 'THE MAGAZINE\'S WORD';
