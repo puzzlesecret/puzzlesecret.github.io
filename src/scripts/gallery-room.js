@@ -419,6 +419,7 @@ export function buildGallery(ctx) {
     body.ps-gallery #studyCount { display: none !important; }
     #gHud[hidden] { display: none; }
     body.ps-rock-visit :is(#gHud,#brand,#fwdBtn,#caption,#hint,#slowBar) { visibility:hidden; }
+    body.ps-rock-visit.rk-downstairs:not(:has(.rk-dialog[open])) #hud #fwdBtn { visibility:visible; bottom:max(18px,env(safe-area-inset-bottom)); }
     body:has(#draft.vbook:not([hidden])) :is(#gHud,#caption,#hint,#fwdBtn,#label) { visibility:hidden; }
     #gHud { position: fixed; top: 58px; left: 12px; z-index: 12; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     #gHud button { pointer-events: auto; font: 600 13px/1 Georgia, serif; letter-spacing: .04em; color: #f3e6c8; background: rgba(18,22,30,.72);
@@ -682,6 +683,7 @@ export function buildGallery(ctx) {
         document.body.classList.add('ps-rock-visit');
         window.PSRock.open({
           lift: passage.lift, openStairs: passage.openStairs, descend: passage.descend, walkTo: passage.walkTo, focusItem: passage.focusItem, returnToRoom: passage.returnToRoom,
+          finishMovement: passage.finishMovement,
           close: () => { passage.close(); document.body.classList.remove('ps-rock-visit'); bList.focus({ preventScroll: true }); }
         });
         return true;
@@ -756,6 +758,9 @@ export function buildGallery(ctx) {
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
     get soundDepth(){return passage.soundDepth;},
+    walkToPoint: passage.destination,
+    constrainPlayer: passage.constrainPlayer,
+    floorHeight: passage.floorHeight,
     activate: (kind, obj) => act(kind, obj),
     tick,
     overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen(),

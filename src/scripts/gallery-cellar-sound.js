@@ -12,12 +12,10 @@ export function createCellarAmbience(ctx, destination, { random = Math.random } 
   air.buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
   const data = air.buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
-  const hp = filter('highpass', 90, 0.6), lp = filter('lowpass', 740, 0.6), bed = gain(0.07);
+  const hp = filter('highpass', 180, 0.6), lp = filter('lowpass', 900, 0.6), bed = gain(0.012);
   air.connect(hp); hp.connect(lp); lp.connect(bed); bed.connect(bus);
-  // A broad room resonance avoids the old electrical-sounding oscillator hum.
-  const hollow = filter('bandpass', 235, 3.6), hollowLevel = gain(0.055);
-  lp.connect(hollow); hollow.connect(hollowLevel); hollowLevel.connect(bus);
-  const breath = own(ctx.createOscillator()), breathLevel = gain(0.014);
+  // A little moving air beneath the individual drops, without a resonant drone.
+  const breath = own(ctx.createOscillator()), breathLevel = gain(0.003);
   breath.frequency.value = 0.047; breath.connect(breathLevel); breathLevel.connect(bed.gain);
   const wet = own(ctx.createConvolver()); wet.normalize = false;
   const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * 1.65), ctx.sampleRate);
@@ -48,7 +46,7 @@ export function createCellarAmbience(ctx, destination, { random = Math.random } 
     voice.frequency.setValueAtTime(hz * 1.65, time);
     voice.frequency.exponentialRampToValueAtTime(hz, time + 0.045);
     level.gain.setValueAtTime(0, time);
-    level.gain.linearRampToValueAtTime((0.026 + random() * 0.014) / (1 + (distance / 5) ** 2), time + 0.006);
+    level.gain.linearRampToValueAtTime((0.055 + random() * 0.02) / (1 + (distance / 5) ** 2), time + 0.006);
     level.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
     voice.connect(level); level.connect(pan); pan.connect(bus); pan.connect(wet);
     sources.add(voice);
@@ -66,7 +64,7 @@ export function createCellarAmbience(ctx, destination, { random = Math.random } 
     if (nextDrip === null) nextDrip = time + 0.7 + random() * 0.8;
     if (time >= nextDrip) {
       drip(time + 0.02, position, yaw);
-      nextDrip = time + 2.7 + random() * 4.8;
+      nextDrip = time + 1.8 + random() * 3.9;
     }
   }
   function dispose() {

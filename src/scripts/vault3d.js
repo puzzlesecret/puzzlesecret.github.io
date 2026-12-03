@@ -2176,13 +2176,14 @@ function showCaption(text, holdMs = 5200) {
 // truly can't play, the caption carries the line in silence: NEVER a
 // browser-TTS impostor voice (that mismatch is exactly what Dan rejected).
 const VO_PLAYERS = {};
-for (const [k, line] of Object.entries(VO)) {
+for (const [k, line] of Object.entries(GALLERY ? {} : VO)) {
   const a = new Audio(line.file + '?v=3');   // v3 = the true reference voice (bm_george)
   a.preload = 'auto'; a.volume = 0.95;
   VO_PLAYERS[k] = a;
 }
 let voUnlocked = false;
 function unlockVO() {          // must be called from inside a genuine user gesture
+  if (GALLERY) return;
   if (voUnlocked) return; voUnlocked = true;
   Object.values(VO_PLAYERS).forEach((a) => {
     a.muted = true;
@@ -2206,6 +2207,7 @@ function voiceHold(a, floor) {
   return Math.max(floor || 6500, d);
 }
 function keeper(key) {
+  if (GALLERY) return; // Gallery history has its own text; old vault narration never belongs here.
   const line = VO[key]; if (!line) return;
   stopVoice();
   const a = VO_PLAYERS[key];
@@ -2321,6 +2323,7 @@ function clampPos(p) {
   return p;
 }
 function moveTo(x, z, action = null) {
+  if (galleryRoom?.below) { galleryRoom.walkToPoint(x,z); pendingAction=null; return; }
   player.target.set(x, 0, z); clampPos(player.target);
   pendingAction = action;
 }
@@ -2335,6 +2338,7 @@ function wheelStep(dist) {
   moveTo(player.pos.x + dir.x * d, player.pos.z + dir.z * d);
 }
 function stepForward(dist) {
+  if (overlayOpen()) return;
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   dir.y = 0; dir.normalize();
   moveTo(player.pos.x + dir.x * dist, player.pos.z + dir.z * dist);
@@ -2476,7 +2480,7 @@ renderer.domElement.addEventListener('pointercancel', () => {
 // a third of the old pace too. Trackpads and smooth-scroll mice send many small events, so each event's step is
 // scaled by its size (a standard notch is ~100 px) and a flick can't sprint. Taps, W/S keys and the ▲ button unchanged.
 addEventListener('wheel', (e) => {
-  if (galleryRoom?.below || overlayOpen()) return;
+  if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;                 // a sideways trackpad swipe is not a step
   const px = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1);
   if (!px) return;
@@ -2484,7 +2488,7 @@ addEventListener('wheel', (e) => {
   wheelStep(e.deltaY < 0 ? 0.4 * s : -0.3 * s);
 }, { passive: true });
 addEventListener('keydown', (e) => {
-  if (galleryRoom?.below || overlayOpen()) return;   // typing a word must never walk the player
+  if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey) return;   // typing a word must never walk the player
   if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') stepForward(1.3);
   if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') stepForward(-1.0);
   if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') yaw += 0.22;
@@ -4554,7 +4558,7 @@ if (GALLERY) {
     THREE, scene, camera, canvas:renderer.domElement, box, sprite, canvasTex, texLoader, M, interactables, OBSTACLES, floor, player, exitHit,
     paperBall: paperBallFn, paperMat: paperBallMat, EV: PS_EV,
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
-    goThen, moveTo, showCaption, playCreak, playThud, playUnlock, burstConfetti, openReward, openWordbox, psEvent, activate,
+    goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
   }); } catch (e) { location.replace(paintedDestination()); throw e; }
@@ -4701,12 +4705,12 @@ function tick(dt) {
     const k = REDUCED ? 1 : Math.min(1, dt * 2.4);
     player.pos.lerp(player.target, k);
   }
-  if (!galleryRoom?.below) clampPos(player.pos);
+  if (galleryRoom?.below) galleryRoom.constrainPlayer(); else clampPos(player.pos);
   if (pendingAction && player.pos.distanceTo(player.target) < 0.18) {
     const a = pendingAction; pendingAction = null; a();
   }
   // eye height follows the ground; eased so the lip of the stair does not snap
-  const groundY = floorYAt(player.pos.x, player.pos.z);
+  const groundY = GALLERY ? (galleryRoom?.floorHeight(player.pos.x, player.pos.z) || 0) : floorYAt(player.pos.x, player.pos.z);
   eyeY += (groundY + eyeTarget - eyeY) * Math.min(1, dt * (seated ? 4 : 9));
   camera.position.set(player.pos.x, eyeY, player.pos.z);
   camera.rotation.set(pitch, yaw, 0);
@@ -4761,23 +4765,23 @@ function tick(dt) {
   tickRound(dt, t); tickLock(dt); tickPickups();
   // room label + first-entry lines
   const zp = player.pos.z;
-  const label = player.pos.y < -0.4 || (door4Open && floorYAt(player.pos.x, zp) < -0.4)
+  const label = GALLERY ? (galleryRoom?.below ? 'BENEATH THE GALLERY' : "THE KEEPER'S GALLERY") : player.pos.y < -0.4 || (door4Open && floorYAt(player.pos.x, zp) < -0.4)
     ? 'VAULT IV — THE SECRET SANCTUM'
     : zp > -7.2 ? (GALLERY ? "THE KEEPER'S GALLERY" : "VAULT I — THE WRITER'S STUDY")
     : zp > -19.4 ? 'VAULT II — THE LIBRARY OF PUZZLES'
     : 'VAULT III — THE GRAND TREASURE VAULT';
   if (roomNameEl.textContent !== label) roomNameEl.textContent = label;
   psRoom = PS_ROOM_SHORT[label] || psRoom; psRooms.add(psRoom);
-  const inStudy = entered && zp > -3.6 && player.pos.y > -0.4;
+  const inStudy = entered && !galleryRoom?.below && zp > -3.6 && player.pos.y > -0.4;
   if (studyCountEl.hidden === inStudy) studyCountEl.hidden = !inStudy;
   if (GUEST && inStudy) renderGpsr(false);
-  if (!exitSaid && entered && zp < -4.2 && zp > -7.0) {
+  if (!GALLERY && !exitSaid && entered && zp < -4.2 && zp > -7.0) {
     exitSaid = true;
     const left = STUDY_ITEMS.length - studyFound().size;
     if (left > 0) showCaption(GUEST ? GUEST.exit.replace('{n}', String(left)) : STUDY_SAY.exit(left), 5600);
   }
-  if (!seenLib && zp < -8.0) { seenLib = true; keeper('libentry'); }
-  if (!seenV3 && zp < -20.2) { seenV3 = true; keeper('v3entry'); }
+  if (!GALLERY && !seenLib && zp < -8.0) { seenLib = true; keeper('libentry'); }
+  if (!GALLERY && !seenV3 && zp < -20.2) { seenV3 = true; keeper('v3entry'); }
   // Stair-crossing detector: fires on the FIRST descent and the FIRST ascent per session.
   // player.pos.y is < 0 in the sanctum, ≥ 0 up top. Once-shot: subsequent trips are silent.
   if (!stairSeen.down && player.pos.y < -0.4) { stairSeen.down = true; psEvent(PS_EV.STAIR_DESCEND); psEventOnce(PS_EV.VAULT4_ENTERED); psTouch('sanctum'); }

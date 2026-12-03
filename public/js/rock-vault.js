@@ -60,7 +60,8 @@
     if (!fn) return;
     dialog.classList.add('rk-moving');
     let timer;
-    try { await Promise.race([Promise.resolve(fn()),new Promise(resolve => {timer = setTimeout(resolve,4500);})]); }
+    const currentHooks=hooks;
+    try { await Promise.race([Promise.resolve(fn()),new Promise(resolve => {timer = setTimeout(()=>{currentHooks.finishMovement?.();resolve();},4500);})]); }
     finally {clearTimeout(timer);dialog.classList.remove('rk-moving');}
   }
   function leave() {
@@ -365,5 +366,9 @@
     visit++;previousFocus=document.activeElement;hooks=callbacks;hour=12;minute=0;downstairs=false;record={};busy=false;
     dialog.showModal();stone();
   }
-  window.PSRock=Object.freeze({open,inspect,askExit,setStation,dismiss:leave,canWalk:()=>!!downstairs && !busy && !dialog?.open,isOpen:()=>!!dialog?.open});
+  function finishWalkUp(){
+    if(!downstairs || busy || dialog?.open)return;
+    downstairs=false;document.body.classList.remove('rk-downstairs');dock?.remove();dock=null;leave();
+  }
+  window.PSRock=Object.freeze({open,inspect,askExit,setStation,finishWalkUp,dismiss:leave,canWalk:()=>!!downstairs && !busy && !dialog?.open,isOpen:()=>!!dialog?.open});
 })();
