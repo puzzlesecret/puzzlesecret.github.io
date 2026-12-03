@@ -644,7 +644,7 @@ export function buildGallery(ctx) {
 
   /* ---------- the room list (walk to anything without steering) ---------- */
   const LIST = [
-    ['New discoveries',()=>discoveries.menu()], ['My prize cards',()=>discoveries.collection()],
+    ['New discoveries',()=>discoveries.menu()], ['My prize cards',()=>discoveries.collection()], ['Return the clock to its place',()=>discoveries.returnClock(true)],
     ['The visitors’ book', () => ctx.openVisitorsBook()], ['The globe', () => visit('globe', ctx.openGlobeView)],
     ['Your gift', () => act('ggift', parcelHit)], ['Door to Vault I', () => act('gdoor', doorHit)],
     ['The window', () => act('gwindow', win)], ['The couch' + (st.found.includes('couch') ? ' ✓' : ''), () => act('gcouch', cparts[0])],
@@ -718,7 +718,7 @@ export function buildGallery(ctx) {
           bk.link ? [{ text: bk.linkText, gold: true, href: bk.link, blank: true }, { text: 'Close', fn: close }] : undefined));
         return true;
       }
-      case 'gclock': go(u, () => {
+      case 'gclock': discoveries.returnClock(); go(u, () => {
         if (st.gridSolved && !st.done) { ctx.showCaption(SAY.clock, 5000); openClock(); }
         else ctx.showCaption(st.done ? 'A quarter of an hour slow. Still. Thank you for not putting it right.' : SAY.clock, 7000);
       }); return true;
