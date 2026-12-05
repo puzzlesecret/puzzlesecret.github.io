@@ -1,4 +1,5 @@
 import { buildBackWall } from './gallery-stone-wall.js';
+import { GALLERY_HALL as HALL } from './gallery-hall.js';
 
 /* The Gallery shares the study's painted surfaces. Log grain follows the length of
    each timber. Rectangular cuts preserve the original door and window reveals. */
@@ -130,12 +131,12 @@ export function buildCabin(ctx, B) {
   const stone=standard({map:stoneMap,roughness:0.98});
   const masonry = (w,h,d,x,y,z) => {const m=B(w,h,d,M.wall,x,y,z);m.material=stone;return m;};
   const south = (a,b,low=0) => section('x',-1,4.01,a,b,low,3.6);
-  south(-4.2,-3.6); south(-3.6,-2.6,2.4); south(-2.6,-1.2); south(-1.2,1.2,3.2); south(1.2,4.2);
+  south(-4.2,HALL.doorLeft); south(HALL.doorLeft,HALL.doorRight,2.4); south(HALL.doorRight,-1.2); south(-1.2,1.2,3.2); south(1.2,4.2);
   const east = (a,b,low=0,top=3.6) => section('z',-1,4.09,a,b,low,top);
   east(-4.18,-1.3); east(-1.3,0.3,0,0.9); east(-1.3,0.3,2.9); east(0.3,4.18);
-  section('z',1,-4.1,4.08,5.72,0,2.6);
-  section('z',-1,-2.2,4.08,5.72,0,2.6);
-  section('x',-1,5.72,-4.16,-2.16,0,2.6);
+  section('z',1,HALL.left,HALL.front,HALL.back,0,2.6);
+  section('z',-1,HALL.right,HALL.front,HALL.back,0,2.6);
+  section('x',-1,HALL.back,HALL.left-.06,HALL.right+.04,0,2.6);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));

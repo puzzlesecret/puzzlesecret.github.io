@@ -1,5 +1,6 @@
 import { buildRockPassage } from './gallery-rock-passage.js';
 import { buildCabin } from './gallery-cabin.js';
+import { GALLERY_HALL as HALL } from './gallery-hall.js';
 import { buildWinterForest } from './gallery-winter-forest.js';
 import { buildFrontDoor } from './gallery-front-door.js';
 import { buildGalleryStove } from './gallery-stove.js';
@@ -344,16 +345,18 @@ export function buildGallery(ctx) {
   sParts.forEach((m) => tap(m, 'gsay', 'The stove', { say: 'stove', stand: [2.3, 1.45], look: [3.15, 0.62, 3.15] }));
 
   /* ---------- the hall, through the doorway: the slow clock and the radio ---------- */
-  const hallF = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), mats.boards); hallF.rotation.x = -PI / 2; hallF.position.set(-3.15, 0.002, 4.85); hallF.raycast = () => {}; scene.add(hallF);
-  const hallC = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), mats.ceil); hallC.rotation.x = PI / 2; hallC.position.set(-3.15, 2.6, 4.85); scene.add(hallC);
-  B(1.9, H - 2.6, 1.6, mats.plaster, -3.15, 2.6 + (H - 2.6) / 2, 4.85);
-  const runner = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.3), new THREE.MeshStandardMaterial({ color: 0x8a5a4a, roughness: 1 }));
-  runner.rotation.x = -PI / 2; runner.position.set(-3.15, 0.005, 4.85); runner.raycast = () => {}; scene.add(runner);
-  B(0.5, 0.05, 0.06, mats.woodDark, -2.55, 1.75, 5.58); B(0.04, 0.1, 0.06, M.iron, -2.45, 1.7, 5.54);
-  B(0.12, 0.7, 0.03, new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 1 }), -2.45, 1.32, 5.52);
-  const hallLight = new THREE.PointLight(0xfff0d8, 1.2, 3, 2); hallLight.position.set(-3.15, 2.3, 4.85); scene.add(hallLight);
+  const hallX=(HALL.left+HALL.right)/2, hallZ=(HALL.front+HALL.back)/2;
+  // The main floor extends underneath the doorway. This mesh is also a walk target.
+  const hallF = new THREE.Mesh(new THREE.PlaneGeometry(HALL.width, HALL.depth), mats.boards); hallF.rotation.x = -PI / 2; hallF.position.set(hallX, 0.002, hallZ); hallF.name='Clock and radio room floor'; scene.add(hallF);
+  const hallC = new THREE.Mesh(new THREE.PlaneGeometry(HALL.width, HALL.depth), mats.ceil); hallC.rotation.x = PI / 2; hallC.position.set(hallX, 2.6, hallZ); scene.add(hallC);
+  B(HALL.width, H - 2.6, HALL.depth, mats.plaster, hallX, 2.6 + (H - 2.6) / 2, hallZ);
+  const runner = new THREE.Mesh(new THREE.PlaneGeometry(.9, 2.1), new THREE.MeshStandardMaterial({ color: 0x8a5a4a, roughness: 1 }));
+  runner.rotation.x = -PI / 2; runner.position.set(hallX, 0.005, hallZ); runner.raycast = () => {}; scene.add(runner);
+  B(0.5, 0.05, 0.06, mats.woodDark, HALL.radioX, 1.75, HALL.back-.14); B(0.04, 0.1, 0.06, M.iron, HALL.radioX+.1, 1.7, HALL.back-.18);
+  B(0.12, 0.7, 0.03, new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 1 }), HALL.radioX+.1, 1.32, HALL.back-.2);
+  const hallLight = new THREE.PointLight(0xfff0d8, 1.2, 4, 2); hallLight.position.set(hallX, 2.3, hallZ); scene.add(hallLight);
   // the clock: a tall case, a face that keeps the house's own time (a quarter of an hour slow), a pendulum door
-  const clock = new THREE.Group(); clock.position.set(-3.6, 0, 5.4); clock.rotation.y = PI; scene.add(clock);
+  const clock = new THREE.Group(); clock.position.set(HALL.clockX, 0, HALL.propZ); clock.rotation.y = PI; scene.add(clock);
   const clockParts = [B(0.46, 1.95, 0.3, mats.woodDark, 0, 0.975, 0, 0, clock), B(0.52, 0.08, 0.34, mats.woodDark, 0, 1.99, 0, 0, clock)];
   const faceCanvas = document.createElement('canvas'); faceCanvas.width = faceCanvas.height = 128;
   const faceTex = new THREE.CanvasTexture(faceCanvas); faceTex.colorSpace = THREE.SRGBColorSpace;
@@ -376,19 +379,19 @@ export function buildGallery(ctx) {
   const bob = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), M.brass); bob.position.set(0, 0.75, 0.145); clock.add(bob);
   clockParts.push(face, pendDoor);
   if (st.done) pendHinge.rotation.y = -1.3;
-  clockParts.forEach((m) => tap(m, 'gclock', 'The clock in the hall', { stand: [-3.05, 3.3], look: [-3.6, 1.5, 5.4] }));
+  clockParts.forEach((m) => tap(m, 'gclock', 'The clock in the hall', { stand: [-3.05, HALL.standZ], look: [HALL.clockX, 1.5, HALL.propZ] }));
   // the radio, on a small table
-  B(0.6, 0.8, 0.4, mats.wood, -2.75, 0.4, 5.4);
+  B(0.6, 0.8, 0.4, mats.wood, HALL.radioX, 0.4, HALL.propZ);
   const radioTex = canvasTex(128, 80, (g, w, h) => {
     g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#c9b89a'; g.fillRect(10, 10, 70, 60);
     g.strokeStyle = 'rgba(60,40,25,.6)'; for (let y = 16; y < 70; y += 6) { g.beginPath(); g.moveTo(12, y); g.lineTo(78, y); g.stroke(); }
     g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(102, 28, 10, 0, PI * 2); g.fill(); g.beginPath(); g.arc(102, 56, 10, 0, PI * 2); g.fill();
   });
-  const radio = B(0.5, 0.32, 0.25, new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.6 }), -2.75, 0.96, 5.4);
+  const radio = B(0.5, 0.32, 0.25, new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.6 }), HALL.radioX, 0.96, HALL.propZ);
   const rface = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.3), new THREE.MeshStandardMaterial({ map: radioTex, roughness: 0.6 }));
-  rface.rotation.y = PI; rface.position.set(-2.75, 0.96, 5.272); scene.add(rface);
-  [radio, rface].forEach((m) => tap(m, 'gradio', 'The radio in the hall', { stand: [-2.9, 3.3], look: [-2.75, 1.0, 5.4] }));
+  rface.rotation.y = PI; rface.position.set(HALL.radioX, 0.96, HALL.propZ-.128); scene.add(rface);
+  [radio, rface].forEach((m) => tap(m, 'gradio', 'The radio in the hall', { stand: [-2.9, HALL.standZ], look: [HALL.radioX, 1.0, HALL.propZ] }));
 
   /* ---------- the four scraps ---------- */
   const ball = new THREE.Mesh(ctx.paperBall ? ctx.paperBall(0.075, 811) : new THREE.IcosahedronGeometry(0.07, 1), ctx.paperMat || mats.paper);
@@ -407,6 +410,7 @@ export function buildGallery(ctx) {
   visitors.table.position.set(1.05, 0, -2.9);
   visitors.table.rotation.y = 0.3;
   OBSTACLES.push(
+    { x:HALL.clockX, z:HALL.propZ, r:.55 }, { x:HALL.radioX, z:HALL.propZ, r:.45 },
     { x: 0.1, z: -2.9, r: 0.55 }, { x: 1.05, z: -2.9, r: 0.35 },     // shared globe and visitors' table
     { x: 0.78, z: -0.15, r: 0.7 }, { x: 0.78, z: 0.75, r: 0.7 },     // couch
     { x: 0.78, z: -1.42, r: 0.42 },                                    // end table
@@ -696,8 +700,8 @@ export function buildGallery(ctx) {
       case 'grock': {
         if (!window.PSRock) { ctx.showCaption('The clock could not load. Please reload the Gallery.', 6000); return true; }
         // Inspecting the shelf from the list works even across the couch or the rug.
-        onChair = false; ctx.setEye(1.6); ctx.moveTo(1.73, 3.08);
-        player.pos.copy(player.target); look(1.75, 1.16, 3.76);
+        onChair = false; ctx.setEye(1.6); ctx.placeInGallery(1.73, 3.08);
+        look(1.75, 1.16, 3.76);
         document.body.classList.add('ps-rock-visit');
         window.PSRock.open({
           lift: passage.lift, openStairs: passage.openStairs, descend: passage.descend, walkTo: passage.walkTo, focusItem: passage.focusItem, returnToRoom: passage.returnToRoom,
@@ -774,6 +778,7 @@ export function buildGallery(ctx) {
   }
 
   return {
+    walkFloors: [hallF],
     visit,
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},

@@ -131,6 +131,7 @@ export function buildRockPassage(ctx, mats) {
   let litAt=null, nearby=null, lastSafe=null;
   function floorHeight(x,z){return below ? stairFloor(x,z) : 0;}
   function descend() {
+    ctx.cancelGalleryWalk?.();
     below=true;nearby=null;litAt=performance.now();ctx.stopVoice();ctx.playCreak();
     // Hand control over on the first tread. The reader walks, stops and turns
     // on the same ramp with the same wheel/keys as in the room above.
@@ -139,6 +140,7 @@ export function buildRockPassage(ctx, mats) {
   }
   let backOnLanding=false;
   async function returnToRoom() {
+    ctx.cancelGalleryWalk?.();
     ctx.playCreak();
     const generation=movementVisit;
     await travelTo(cx,landingZ,Math.PI,-.13);
@@ -146,6 +148,7 @@ export function buildRockPassage(ctx, mats) {
     below=false;backOnLanding=true;
   }
   function close(){
+    ctx.cancelGalleryWalk?.();
     movementVisit++;
     clearGesture(true);
     if(animation)animation.finish();

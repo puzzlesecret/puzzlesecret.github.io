@@ -1,4 +1,5 @@
 const STORE = 'ps_gallery_discoveries_v1';
+import { GALLERY_HALL as HALL } from './gallery-hall.js';
 const IDS = ['steam', 'clock', 'mirror', 'frame', 'chart', 'radio'];
 const TITLES = { steam: 'The ship on glass', clock: 'The clock’s other side', mirror: 'A reflected note', frame: 'Behind the crooked frame', chart: 'A small voyage', radio: 'Evening on the air' };
 const NEXT = { steam: 'clock', clock: 'mirror', mirror: 'frame', frame: 'chart', chart: 'radio' };
@@ -222,10 +223,10 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     const reflectedNote = label('THE SEA FRAME\nOPENS AT THE\nLOWER CORNER.');
     hit(mirror, .25, .38, .06, 0, -.055, .025, 'mirror', 'The hand mirror');
     const pilot = new T.Mesh(new T.SphereGeometry(.013, 8, 6), new T.MeshBasicMaterial({ color: 0x9c7747 }));
-    pilot.position.set(-2.93, 1.025, 5.255);
+    pilot.position.set(HALL.radioX-.18, 1.025, HALL.propZ-.145);
     scene.add(pilot);
-    const dialFace = panel(label('550   650   750   850   950', 512, 90), .29, .052, scene, -2.77, 1.025, 5.252, Math.PI);
-    const needle = B(.005, .048, .003, ink, -2.89, 1.025, 5.247);
+    const dialFace = panel(label('550   650   750   850   950', 512, 90), .29, .052, scene, HALL.radioX-.02, 1.025, HALL.propZ-.148, Math.PI);
+    const needle = B(.005, .048, .003, ink, HALL.radioX-.14, 1.025, HALL.propZ-.153);
     needle.name = 'Radio tuning needle';
     // Native dialog provides focus containment and inert background without new movement handlers.
     const style = document.createElement('style');
@@ -448,8 +449,8 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     function aim(x,y,z){const p=ctx.player.pos,dx=x-p.x,dz=z-p.z;ctx.setView(Math.atan2(-dx,-dz),Math.atan2(y-1.6,Math.hypot(dx,dz)));}
     function viewReveal(id){
         close();const visit=++navigationVisit;
-        const stand=id==='steam'?[2.3,1.45]:id==='frame'?[-2.05,.3]:id==='clock'||id==='mirror'?[-3.05,3.3]:[-1.25,2.45];
-        const target=id==='steam'?[3.55,1.3,2.5]:id==='frame'?[-3.8,1.6,.3]:id==='mirror'?[-3.02,1.3,4.1]:id==='clock'?[-3.5,1.2,5.1]:[-.45,.6,1.64];
+        const stand=id==='steam'?[2.3,1.45]:id==='frame'?[-2.05,.3]:id==='clock'||id==='mirror'?[-3.05,HALL.standZ]:[-1.25,2.45];
+        const target=id==='steam'?[3.55,1.3,2.5]:id==='frame'?[-3.8,1.6,.3]:id==='mirror'?[-3.02,1.3,HALL.propZ-.5]:id==='clock'?[HALL.clockX+.1,1.2,HALL.propZ-.3]:[-.45,.6,1.64];
         ctx.goThen(...stand,()=>{if(visit===navigationVisit)aim(...target);});
     }
     function placeOnStove(){
@@ -466,8 +467,8 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
             return;
         if(dialog.open)close();
         ctx.cancelGalleryWalk?.();const visit=++navigationVisit;
-        const pos = id === 'steam' ? (kettleMode === 'home' ? [.05, -1.75] : [2.3, 1.45]) : id === 'clock' ? [-3.05, 3.3] : id === 'frame' ? [-2.05, .3] : id === 'radio' ? [-2.9, 3.3] : [-1.25, 2.45];
-        const look = id === 'steam' ? (kettleMode === 'home' ? [.9, .8, -1.52] : [3.55, 1.3, 2.5]) : id === 'clock' ? [-3.5, 1.2, 5.1] : id === 'frame' ? [-3.8, 1.6, .3] : id === 'radio' ? [-2.75, 1, 5.4] : [-.45, .6, 1.64];
+        const pos = id === 'steam' ? (kettleMode === 'home' ? [.05, -1.75] : [2.3, 1.45]) : id === 'clock' ? [-3.05, HALL.standZ] : id === 'frame' ? [-2.05, .3] : id === 'radio' ? [-2.9, HALL.standZ] : [-1.25, 2.45];
+        const look = id === 'steam' ? (kettleMode === 'home' ? [.9, .8, -1.52] : [3.55, 1.3, 2.5]) : id === 'clock' ? [HALL.clockX+.1, 1.2, HALL.propZ-.3] : id === 'frame' ? [-3.8, 1.6, .3] : id === 'radio' ? [HALL.radioX, 1, HALL.propZ] : [-.45, .6, 1.64];
         const show = () => { if(visit!==navigationVisit)return;if (id === 'steam' && !recoverPaper())
             return; const p = ctx.player.pos, dx = look[0] - p.x, dz = look[2] - p.z; ctx.setView(Math.atan2(-dx, -dz), Math.atan2(look[1] - 1.6, Math.hypot(dx, dz))); if (corner && (id === 'clock' || id === 'frame')) {
             if (id === 'clock')
@@ -507,14 +508,14 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         drawer.position.z = .35 * drawerAmount;
         boat.position.set((boatCell.charCodeAt(0) - 65 - 2) * .146, .585, (Number(boatCell[1]) - 3) * .108);
         if (mirrorAtClock) {
-            mirror.position.set(-3.02, 1.3, 4.1);
+            mirror.position.set(-3.02, 1.3, HALL.propZ-.5);
             mirror.rotation.set(0, Math.PI+.05, 0);
             mirror.scale.setScalar(1.5);
             mirrorFace.material.map = reflectedNote;
             mirrorFace.material.needsUpdate = true;
             mirrorAtClock = false;
         }
-        needle.position.x = -2.89 + (dial - 550) / 400 * .24;
+        needle.position.x = HALL.radioX-.14 + (dial - 550) / 400 * .24;
         pilot.material.color.setHex(radioOn ? 0xffbc68 : 0x9c7747);
     }
     return { open, menu, collection, tick, placeOnStove, returnClock, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
