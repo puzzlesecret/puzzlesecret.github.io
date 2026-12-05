@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PAGE_WORDS, FINAL_LETTER, NUM_WORD, NOTEBOOK } from '../lib/lore.js';
 import { buildGallery } from './gallery-room.js';
+import { hallBound, hallSlide, hallRoute } from './gallery-hall.js';
 import { createGallerySoundscape } from './gallery-soundscape.js';
 
 /* Small event helpers — the same shape as public/js/events.js so a call reads the same in
@@ -2242,6 +2243,7 @@ const player = { pos: new THREE.Vector3(0, 0, 3.0), target: new THREE.Vector3(0,
 let yaw = 0, pitch = -0.02;
 if (GUEST) pitch = -0.2;   // a guest's pieces are on the floor: arrive looking a little down
 let pendingAction = null;      // fires when the glide arrives
+let hallWaypoints = [];
 let rewardGiven = false, doorOpened = false;
 let door2Open = false, door3Open = false, door4Open = false;
 let seenLib = false, seenV3 = false, seenV4 = false;
@@ -2297,6 +2299,14 @@ function floorYAt(x, z) {
 }
 function clampPos(p) {
   if (seated) { p.x = 0.2; p.z = -1.3; return p; }
+  if (GALLERY) {
+    [p.x,p.z]=hallBound(p.x,p.z);
+    for(const o of OBSTACLES){
+      const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
+      if(d<o.r && d>1e-4){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}
+    }
+    [p.x,p.z]=hallBound(p.x,p.z);return p;
+  }
   let bx = 0, bz = 0, bd = Infinity;
   for (const z of ZONES) {
     if (!z.ok()) continue;
@@ -2323,8 +2333,10 @@ function clampPos(p) {
   return p;
 }
 function moveTo(x, z, action = null) {
-  if (galleryRoom?.below) { galleryRoom.walkToPoint(x,z); pendingAction=null; return; }
+  if (galleryRoom?.below) { hallWaypoints=[]; galleryRoom.walkToPoint(x,z); pendingAction=null; return; }
   player.target.set(x, 0, z); clampPos(player.target);
+  hallWaypoints = GALLERY ? hallRoute(player.pos,player.target) : [];
+  if(hallWaypoints.length){const p=hallWaypoints.shift();player.target.set(p[0],0,p[1]);}
   pendingAction = action;
 }
 // a wheel step adds to where you were already heading (so many small trackpad events add up to a notch), but never
@@ -2359,7 +2371,7 @@ const overlayOpen = () => !rewardEl.hidden || !document.getElementById('wordbox'
   || !document.getElementById('notebook').hidden || !document.getElementById('draft').hidden
   || !(document.getElementById('farewell')?.hidden ?? true) || !!document.getElementById('galleryExit')?.open || gvOpen || !!(galleryRoom && galleryRoom.overlayOpen());
 
-const walkFloors = () => (GALLERY ? [floor] : [floor, corrFloor, libFloor, corr2Floor, v3Floor]);
+const walkFloors = () => (GALLERY ? [floor, ...(galleryRoom?.walkFloors || [])] : [floor, corrFloor, libFloor, corr2Floor, v3Floor]);
 function pick(clientX, clientY, targets) {
   ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -2465,13 +2477,13 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 renderer.domElement.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   clearTimeout(holdTimer);
-  if (holdWalk) player.target.copy(player.pos);
+  if (holdWalk) { player.target.copy(player.pos); hallWaypoints=[]; }
   down = null; dragging = false; holdWalk = false; walkRing.visible = false;
   if (globe) { globe.dragging = null; globe.vel = 0; }
 });
 renderer.domElement.addEventListener('pointercancel', () => {
   clearTimeout(holdTimer);
-  if (holdWalk) player.target.copy(player.pos);
+  if (holdWalk) { player.target.copy(player.pos); hallWaypoints=[]; }
   down = null; dragging = false; holdWalk = false; walkRing.visible = false;
   if (globe) { globe.dragging = null; globe.vel = 0; }
 });
@@ -2517,7 +2529,7 @@ let holdWalk = false, holdTimer = null;
 addEventListener('ps-gallery-exit-confirm', () => {
   if(!GALLERY)return;
   clearTimeout(holdTimer);holdTimer=null;holdWalk=false;down=null;dragging=false;walkRing.visible=false;
-  player.target.copy(player.pos);pendingAction=null;
+  player.target.copy(player.pos);pendingAction=null;hallWaypoints=[];
 });
 function walkToward(cx, cy) {
   const fhits = pick(cx, cy, walkFloors());
@@ -4565,7 +4577,8 @@ if (GALLERY) {
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
     playGalleryRadio:(on)=>{initAudio();startAmbient();galleryAudio?.setRadio(on);},
-    cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;}, confirmExit:()=>window.__psConfirmGalleryExit(),
+    cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;hallWaypoints=[];}, confirmExit:()=>window.__psConfirmGalleryExit(),
+    placeInGallery:(x,z)=>{hallWaypoints=[];pendingAction=null;player.pos.set(x,0,z);clampPos(player.pos);player.target.copy(player.pos);},
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
   }); } catch (e) { location.replace(paintedDestination()); throw e; }
@@ -4702,6 +4715,7 @@ function tick(dt) {
     walkRing.material.opacity = 0.65 + 0.25 * Math.sin(t * 6);
   }
   // glide toward target (tap / hold-to-walk)
+  const hallFrom = GALLERY && !galleryRoom?.below ? player.pos.clone() : null;
   if (GUEST && !REDUCED) {
     // A guest room walks at half the old glide (Dan, 2026-11-14: "maybe 50% of the way it moves now"),
     // capped at a steady 2 m/s: the old glide's speed grew with the distance left, so a long tap or
@@ -4712,8 +4726,12 @@ function tick(dt) {
     const k = REDUCED ? 1 : Math.min(1, dt * 2.4);
     player.pos.lerp(player.target, k);
   }
+  if(hallFrom){[player.pos.x,player.pos.z]=hallSlide(hallFrom,player.pos);}
   if (galleryRoom?.below) galleryRoom.constrainPlayer(); else clampPos(player.pos);
-  if (pendingAction && player.pos.distanceTo(player.target) < 0.18) {
+  if(GALLERY && !galleryRoom?.below && hallWaypoints.length && player.pos.distanceTo(player.target)<.08){
+    const p=hallWaypoints.shift();player.target.set(p[0],0,p[1]);
+  }
+  if (pendingAction && !hallWaypoints.length && player.pos.distanceTo(player.target) < 0.18) {
     const a = pendingAction; pendingAction = null; a();
   }
   // eye height follows the ground; eased so the lip of the stair does not snap
