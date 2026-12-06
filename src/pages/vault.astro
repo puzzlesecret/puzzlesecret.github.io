@@ -1059,6 +1059,7 @@ import Analytics from '@vercel/analytics/astro';
     // Mode is decided synchronously by FlatVault's inline script (window.__flatMode). The 3D
     // crawl is a dynamic import so the painted vault never pays for three.js.
     if (!window.__flatMode) import('../scripts/vault3d.js');
+    else if (window.__psGallery) import('../scripts/gallery-collection-painted.js');
   </script>
   <Analytics />
   </body>

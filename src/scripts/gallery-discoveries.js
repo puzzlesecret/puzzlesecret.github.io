@@ -1,45 +1,31 @@
+import {readDiscoveryState,persistDiscoveryState,storeCardMarkers,CARD_KEY_PREFIX} from './gallery-collection-state.js';
 const STORE = 'ps_gallery_discoveries_v1';
 import { GALLERY_HALL as HALL } from './gallery-hall.js';
 import { GRANDFATHER_CLOCK_FACE } from './gallery-grandfather-clock.js';
-const IDS = ['steam', 'clock', 'mirror', 'frame', 'chart', 'radio'];
-const TITLES = { steam: 'The ship on glass', clock: 'The clock’s other side', mirror: 'A reflected note', frame: 'Behind the crooked frame', chart: 'A small voyage', radio: 'Evening on the air' };
+import { DISCOVERY_IDS as IDS, COLLECTIBLES, discoveryCardSVG } from './gallery-collectible-art.js';
+import { buildCollectorCabinet, downloadKeepsake, addCabinetClose } from './gallery-collection.js';
+import './gallery-collection.css';
+export { discoveryCardSVG } from './gallery-collectible-art.js';
+const TITLES = Object.fromEntries(IDS.map(id=>[id,COLLECTIBLES[id].title]));
 const NEXT = { steam: 'clock', clock: 'mirror', mirror: 'frame', frame: 'chart', chart: 'radio' };
 const NOTE = 'THE SEA FRAME OPENS AT THE LOWER CORNER.';
 const COURSE = 'From B4: east 2 squares, north 1, west 1. North is the top of the chart.';
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-function icon(id) {
-    const shapes = {
-        steam: '<path d="M210 365h390l-65 65H280zM390 160v200M380 175L240 335h140zM407 200l145 135H407zM180 450q65-25 130 0t130 0t130 0"/>',
-        clock: '<path d="M310 165h190v290H310zM345 320h120v105H345z"/><circle cx="405" cy="240" r="57"/><path d="M405 200v40l32 18M405 330v55"/><circle cx="405" cy="400" r="20"/>',
-        mirror: '<ellipse cx="400" cy="265" rx="100" ry="125"/><path d="M378 390v80h44v-80M350 205l60-35M360 245l92-55"/>',
-        frame: '<path d="M240 155h320v285H240zM260 178h280v240H260zM280 200l240 45v130l-240 28zM505 290v25"/>',
-        chart: '<path d="M235 170h340v270H235zM265 400l65-70h75l80-100h55M280 260h80l-30 40h-55z"/><circle cx="485" cy="230" r="18"/><path d="M510 330v70M480 365h60"/>',
-        radio: '<path d="M245 200q0-40 40-40h240q40 0 40 40v240H245zM270 235h170v160H270zM280 260h150M280 285h150M280 310h150M280 335h150M470 245h70"/><circle cx="500" cy="350" r="27"/>',
-    };
-    return '<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">' + shapes[id] + '</g>';
-}
-export function discoveryCardSVG(id) {
-    if (!IDS.includes(id))
-        return '';
-    const n = IDS.indexOf(id) + 1;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-label="${esc(TITLES[id])}"><rect width="1000" height="650" rx="22" fill="#e9ddc3"/><path d="M28 28h944v594H28zM39 39h922v572H39z" fill="none" stroke="#7d633d" stroke-width="2"/><g color="#536654" transform="translate(90 -20)">${icon(id)}</g><text x="500" y="92" text-anchor="middle" font-family="Georgia,serif" font-size="25" fill="#675334">A discovery in the Keeper’s Gallery</text><text x="500" y="515" text-anchor="middle" font-family="Georgia,serif" font-size="42" fill="#342b20">${esc(TITLES[id])}</text><text x="500" y="568" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#675334">Prize card ${n} of 6 · A small thing worth looking for</text></svg>`;
-}
-export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clock, radioVisual, frameHit, stoveVisual, recoverPaper }) {
+export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clock, radioVisual, frameHit, stoveVisual, recoverPaper, collectionExtras, onCollectionChange }) {
     const { THREE: T, scene, canvasTex, box, OBSTACLES, camera } = ctx;
-    let raw = {};
-    try {
-        raw = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
-    }
-    catch { }
-    const earned = new Set(Array.isArray(raw.earned) ? raw.earned.filter(x => IDS.includes(x)) : []);
+    const raw=readDiscoveryState();
+    let storageOK=raw.storageOK,pendingReveal=new Set();
+    const earned=new Set(raw.earned);
+    storeCardMarkers(earned);
     let dial = Number.isInteger(raw.dial) && raw.dial >= 550 && raw.dial <= 950 && raw.dial % 10 === 0 ? raw.dial : 550;
     let clockClosed=raw.clockReturned===true;
     let kettleMode = 'home', boil = 0, radioOn = false, current = null, returnFocus = null, navigationVisit=0,clockAmount = earned.has('clock')&&!clockClosed ? 1 : 0, frameAmount = earned.has('frame') ? 1 : 0, drawerAmount = earned.has('chart') ? 1 : 0, steamView = 0;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const save = () => { try {
-        localStorage.setItem(STORE, JSON.stringify({ earned: [...earned], dial, clockReturned:clockClosed }));
-    }
-    catch { } };
+    const save = () => {
+        const result=persistDiscoveryState(earned,{dial,clockReturned:clockClosed});
+        for(const id of result.earned)earned.add(id);
+        storageOK=result.cardsSaved;
+        return storageOK;
+    };
     const B = (w, h, d, mat, x, y, z, parent = scene) => box(w, h, d, mat, x, y, z, 0, parent);
     const paper = new T.MeshStandardMaterial({ color: 0xe9ddc3, roughness: .95 });
     const ink = new T.MeshStandardMaterial({ color: 0x546856, roughness: .8 });
@@ -260,10 +246,11 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         navigationVisit++;ctx.cancelGalleryWalk?.();
         if (!dialog.open)
             returnFocus = document.activeElement;
+        dialog.classList.remove('gd-cabinet','gd-reward');
         dialog.replaceChildren();
         const h = el('h2', title);
         h.id = 'gdTitle';
-        dialog.append(h);
+        h.tabIndex=-1;dialog.append(h);
         if (!dialog.open)
             dialog.showModal();
         return dialog;
@@ -272,36 +259,30 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     function actions(items) { const row = el('div', null, 'gd-actions'); for (const [text, fn] of items)
         row.append(button(text, fn)); const x = button('Back to the room', close); x.className = 'gd-close'; row.append(x); dialog.append(row); row.querySelector('button')?.focus({ preventScroll: true }); return row; }
     function picture(svg) { const n = el('div', null, 'gd-art'); n.innerHTML = svg; dialog.append(n); return n; }
-    function award(id) { const fresh = !earned.has(id); earned.add(id); save(); if (fresh)
-        ctx.showCaption('Prize card found: ' + TITLES[id] + '.', 5500); return fresh; }
+    function award(id) { const fresh=!earned.has(id);earned.add(id);save();if(fresh){pendingReveal.add(id);ctx.showCaption('New keepsake: '+TITLES[id]+'.',5500);onCollectionChange?.(earned.size);}return fresh; }
     const NOTES = { steam: 'A ship is engraved in the glass. A small clock is scratched beside it. The glass hid the drawing until the steam reached it.', clock: 'There is a note on the back of the case. Its writing runs the other way. A hand mirror rests by the chart.', mirror: NOTE, frame: COURSE, chart: 'A programme slip in the table reads: Evening programme · Dial 740.', radio: 'A short original dance-band-style tune fills the receiver. Your station is marked; you can stop or replay it whenever you like.' };
-    function download(id) { const blob = new Blob([discoveryCardSVG(id)], { type: 'image/svg+xml;charset=utf-8' }), u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'Gallery-' + id + '-prize-card.svg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
-    function prize(id) { current = id; shell(TITLES[id]); picture(discoveryCardSVG(id)); para(NOTES[id], 'gd-note'); const items = [['Save prize card', () => download(id)], ['My prize cards', collection]];
-        if(id==='clock'||id==='mirror')items.unshift(['Return the clock to its place',()=>returnClock(true)]);
-        if(id!=='radio')items.push(['Look at the discovery in the room',()=>viewReveal(id)]);
-        if(id==='chart')items.push(['Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}]);
-        if (NEXT[id])
-        items.push(['Follow the clue', () => { close(); open(NEXT[id]); }]); if (id === 'radio')
-        items.push([radioOn ? 'Stop music' : 'Play the station', () => { setRadio(!radioOn); prize(id); }]); actions(items); }
-    function collection() {
-        current = 'cards';
-        shell('Your Gallery prize cards');
-        para(earned.size + ' of 6 small discoveries. Each card can be saved as a keepsake.', 'gd-small');
-        const list = el('div', null, 'gd-collection');
-        for (const id of IDS) {
-            const b = button(earned.has(id) ? TITLES[id] : 'Not found yet: ' + TITLES[id], () => earned.has(id) ? prize(id) : open(id));
-            if (earned.has(id)) {
-                b.replaceChildren();
-                const art = el('span');
-                art.innerHTML = discoveryCardSVG(id);
-                b.append(art);
-                b.setAttribute('aria-label', 'View prize card: ' + TITLES[id]);
-            }
-            list.append(b);
-        }
-        dialog.append(list);
-        actions([['Discoveries', menu]]);
+    const collectorCabinet=buildCollectorCabinet({getEarned:()=>[...earned],mergeEarned:ids=>{let count=0;for(const id of ids)if(IDS.includes(id)&&!earned.has(id)){earned.add(id);count++;}const saved=save();return {count,saved};},openCard:prize,explore:id=>open(id),close,shell,dialog,getStorageStatus:()=>storageOK,getExtras:collectionExtras,onChange:onCollectionChange});
+    async function download(id,status,control){if(!earned.has(id))return;control.disabled=true;try{const format=await downloadKeepsake(id);if(status.isConnected)status.textContent=format==='PNG'?'Your keepsake image is ready.':'Saved as a vector image for this browser.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(control.isConnected)control.disabled=false;}}
+    function prize(id) {
+      if(!earned.has(id))return;
+      const fresh=pendingReveal.delete(id);current=id;shell(fresh?'A new keepsake':'Your keepsake');dialog.classList.add('gd-cabinet','gd-reward');addCabinetClose(dialog,close);
+      const layout=el('div',null,'gc-reward-layout'+(fresh?' gc-reveal':'')),art=el('div',null,'gc-reward-art gc-card-art');art.innerHTML=discoveryCardSVG(id);
+      const copy=el('div',null,'gc-reward-copy'),label=el('p',fresh?(earned.size===6?'Collection complete. Gallery seal earned.':'Added to your collection'):'Collected keepsake','gc-earned-label');label.setAttribute('role','status');copy.append(label,el('h3',TITLES[id]),el('p',NOTES[id],'gd-note'));
+      const status=el('p',storageOK?'': 'Kept for this visit. Save a collection backup: browser storage is unavailable.','gc-message');status.setAttribute('role','status');copy.append(status);
+      const row=el('div',null,'gd-actions'),saveButton=button('Save prize card',()=>download(id,status,saveButton));saveButton.className='gc-primary';row.append(saveButton,button('My collection',collection));
+      const pin=button(collectorCabinet.isPinned(id)?'Unpin this card':'Feature this card',()=>{const saved=collectorCabinet.pin(id);pin.textContent=collectorCabinet.isPinned(id)?'Unpin this card':'Feature this card';status.textContent=saved?(collectorCabinet.isPinned(id)?'Featured in your cabinet.':'Card unpinned.'):'Featured for this visit. Browser storage is unavailable.';});pin.setAttribute('aria-pressed',String(collectorCabinet.isPinned(id)));pin.addEventListener('click',()=>pin.setAttribute('aria-pressed',String(collectorCabinet.isPinned(id))));row.append(pin);
+      const journey=el('div',null,'gd-actions gc-journey-actions');
+      if(id==='clock'||id==='mirror')journey.append(button('Return the clock to its place',()=>returnClock(true)));
+      if(id!=='radio')journey.append(button('Look at the discovery in the room',()=>viewReveal(id)));
+      if(id==='chart')journey.append(button('Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}));
+      if(NEXT[id])journey.append(button('Follow the clue',()=>{close();open(NEXT[id]);}));
+      if(id==='radio')journey.append(button(radioOn?'Stop music':'Play the station',()=>{setRadio(!radioOn);prize(id);}));
+      if(earned.size===6)row.append(button('View the Gallery seal',collectorCabinet.completion));
+      journey.append(button('Back to the room',close));copy.append(row,journey);layout.append(art,copy);dialog.append(layout);dialog.querySelector('h2').focus({preventScroll:true});dialog.scrollTop=0;
     }
+    function collection(){current='cards';collectorCabinet.open();}
+    window.addEventListener('storage',event=>{if(event.key!==STORE&&!event.key?.startsWith(CARD_KEY_PREFIX)&&event.key!==null)return;const data=readDiscoveryState();for(const id of data.earned)earned.add(id);storeCardMarkers(earned);onCollectionChange?.(earned.size);if(dialog.open&&current==='cards'&&dialog.querySelector('.gc-hero'))collection();});
+    onCollectionChange?.(earned.size);
     function menu() { current = 'menu'; shell('Small things worth finding'); para('Look at the ordinary things twice. Each discovery holds a note, a reveal or a prize card.'); const list = el('div', null, 'gd-collection'); for (const id of IDS) {
         const title = { steam: 'Kettle and landscape', clock: 'Clock’s lower corner', mirror: 'Hand mirror', frame: 'Crooked sea frame', chart: 'Coffee-table chart', radio: 'Radio dial' }[id], b = button((earned.has(id) ? '✓ ' : '') + title, () => { close(); open(id); });
         b.setAttribute('aria-label', title);
@@ -439,7 +420,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     function finishSteam() {
         award('steam');
         if (current === 'steam' && dialog.open)
-            render('steam');
+            prize('steam');
     }
     function aim(x,y,z){const p=ctx.player.pos,dx=x-p.x,dz=z-p.z;ctx.setView(Math.atan2(-dx,-dz),Math.atan2(y-1.6,Math.hypot(dx,dz)));}
     function viewReveal(id){
