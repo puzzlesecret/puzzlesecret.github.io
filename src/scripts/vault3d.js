@@ -2427,7 +2427,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       // non-gamer tester found the gamer-style direction backwards (2026-10-08).
       const dir = GUEST ? -1 : 1;
       yaw = down.yaw - dir * dx * 0.0034;
-      pitch = THREE.MathUtils.clamp(down.pitch - dir * dy * 0.0026, -0.75, 0.6);
+      pitch = THREE.MathUtils.clamp(down.pitch - dir * dy * 0.0026, GALLERY ? -1.35 : -0.75, 0.6);
     }
     return;
   }
@@ -4582,7 +4582,7 @@ if (GALLERY) {
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
     isEntered: () => entered, overlayOpen: () => overlayOpen(),
   }); } catch (e) { location.replace(paintedDestination()); throw e; }
-  if (!DEBUG_CAM) { yaw = 0.2; pitch = -0.04; }   // the gold door in the first frame
+  if (!DEBUG_CAM) { const view=galleryRoom?.initialView; yaw=view?.[0]??0.2; pitch=view?.[1]??-0.04; }   // the gold door in the first frame
 }
 
 /* ================= debug hooks (headless verification) ================= */
