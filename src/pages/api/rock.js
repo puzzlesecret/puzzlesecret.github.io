@@ -1,6 +1,8 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 
 import { rewardToken } from '../../lib/reward-token.js';
+import { HOOK, AUTH } from '../../lib/visit-counts.js';
+import { createBasementRegister, validRegisterCursor } from '../../lib/basement-register.js';
 
 export const prerender = false;
 
@@ -9,7 +11,15 @@ const cookieName = 'ps_rock_record';
 const lifetime = 365 * 86400;
 const secret = import.meta.env?.VAULT_SALT ?? process.env.VAULT_SALT;
 const blocked = new Set('ASS FAG FUK FCK FUX FKU KKK NIG NGR CUM TIT SEX DIK DCK COK KOK PIS VAG HOE JIZ FAP KYS FU FK KY XX WTF'.split(' '));
+const register = createBasementRegister({hook:HOOK,auth:AUTH,blocked});
 const buckets = new Map();
+const signBuckets = new Map();
+function allowSignature(address){
+  const now=Date.now();for(const[key,value]of signBuckets)if(value.until<=now)signBuckets.delete(key);
+  const key=digest('rock-sign-rate|'+(address||'unknown')),value=signBuckets.get(key)||{until:now+60000,count:0};
+  if(!signBuckets.has(key)&&signBuckets.size>=8192)return false;
+  value.count++;signBuckets.set(key,value);return value.count<=6;
+}
 const windowMs = 15 * 60000;
 const attemptsPerBrowser = 6;
 const attemptsPerConnection = 36;
@@ -39,13 +49,21 @@ function cookieValue(request, name) {
 }
 
 function readRecord(request) {
-  const match = cookieValue(request, cookieName).match(/^1\.(\d{1,12})\.([A-Z]{2,3}|_)\.([a-f0-9]{64})$/);
+  const raw=cookieValue(request,cookieName);
+  const current=raw.match(/^2\.(\d{1,12})\.([a-f0-9]{32})\.([A-Z]{2,3}|_)\.([01])\.([a-f0-9]{64})$/);
+  if(current){
+    const [,expiry,id,mark,shared,signature]=current,payload=['2',expiry,id,mark,shared].join('.');
+    if(Number(expiry)<Date.now()/1000||!equalHashes(digest('rock-record|'+payload),signature))return null;
+    return {solved:true,signed:mark!=='_',sharedSigned:mark!=='_'&&shared==='1',...(mark==='_'?{}:{initials:mark}),entryId:id};
+  }
+  const match = raw.match(/^1\.(\d{1,12})\.([A-Z]{2,3}|_)\.([a-f0-9]{64})$/);
   if (!match) return null;
   const [, expiry, mark, signature] = match;
   const payload = '1.' + expiry + '.' + mark;
   if (Number(expiry) < Date.now() / 1000 || !equalHashes(digest('rock-record|' + payload), signature)) return null;
-  return { solved: true, signed: mark !== '_', ...(mark === '_' ? {} : { initials: mark }) };
+  return { solved: true, signed: mark !== '_', sharedSigned:false, legacy:true, ...(mark === '_' ? {} : { initials: mark }),entryId:digest('rock-legacy-id|'+raw).slice(0,32) };
 }
+const publicRecord=record=>record?{solved:true,signed:record.signed,sharedSigned:record.sharedSigned,...(record.initials?{initials:record.initials}:{})}:{solved:false,signed:false,sharedSigned:false};
 
 function cookieHeader(request, name, value, maxAge) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
@@ -63,10 +81,11 @@ function bookplate(initials = '') {
     <text x="360" y="365" font-size="16" letter-spacing="2">FROM THE LIBRARY OF</text><text x="360" y="390" font-size="22">${initials}</text><text x="360" y="451" font-size="15">PuzzleSecret · The Keeper’s Gallery</text></g></svg>`;
 }
 
-function writeRecord(request, mark) {
-  const payload = '1.' + (Math.floor(Date.now() / 1000) + lifetime) + '.' + mark;
+function writeRecord(request, mark, shared=false, page={}, newIdentity=false) {
+  const id=(!newIdentity&&readRecord(request)?.entryId) || randomBytes(16).toString('hex');
+  const payload = ['2',Math.floor(Date.now() / 1000) + lifetime,id,mark,shared?'1':'0'].join('.');
   const encoded = payload + '.' + digest('rock-record|' + payload);
-  return json({ ok: true, solved: true, signed: mark !== '_', ...(mark === '_' ? { bookplate: bookplate() } : { initials: mark }) }, 200, {
+  return json({ ok: true, solved: true, signed: mark !== '_',sharedSigned:shared, ...(mark === '_' ? { bookplate: bookplate() } : { initials: mark }),...page }, 200, {
     'Set-Cookie': cookieHeader(request, cookieName, encoded, lifetime),
   });
 }
@@ -98,7 +117,7 @@ function takeAttempt(request, address, failed) {
     Math.ceil((browser.until - now) / 1000)) };
 }
 
-export function GET({ request }) {
+export async function GET({ request }) {
   if (!secret) return fail('unavailable', 503);
   const record = readRecord(request);
   if (new URL(request.url).searchParams.get('bookplate') === '1') {
@@ -111,7 +130,15 @@ export function GET({ request }) {
       'X-Content-Type-Options': 'nosniff',
     } });
   }
-  return json({ ok: true, ...(record || { solved: false, signed: false }) });
+  const cursor=new URL(request.url).searchParams.get('cursor');
+  if(!validRegisterCursor(cursor))return fail('bad_page',400);
+  // Legacy initials remain private until the visitor explicitly shares them.
+  if(record?.legacy)return writeRecord(request,record.initials||'_',false,{},true);
+  if(record?.sharedSigned){
+    try{return json({ok:true,...publicRecord(record),...await register({action:'list',cursor}),registerAvailable:true});}
+    catch{return json({ok:true,...publicRecord(record),registerAvailable:false});}
+  }
+  return json({ ok: true, ...publicRecord(record) });
 }
 
 export async function POST({ request, clientAddress }) {
@@ -126,7 +153,7 @@ export async function POST({ request, clientAddress }) {
   if (!body || typeof body !== 'object') return fail('bad_request', 400);
   const record = readRecord(request);
   if (body.action === 'set') {
-    if (record) return json({ ok: true, ...record });
+    if (record) return json({ ok: true, ...publicRecord(record) });
     const pass = request.headers.get('x-gallery-pass') || '';
     if (!/^[a-f0-9]{40}$/.test(pass) || !timingSafeEqual(Buffer.from(pass), Buffer.from(rewardToken('G', secret)))) {
       return fail('no_gallery', 403);
@@ -145,10 +172,14 @@ export async function POST({ request, clientAddress }) {
   }
   if (body.action === 'sign') {
     if (!record) return fail('no_proof', 403);
-    if (record.signed) return json({ ok: true, ...record });
     const mark = typeof body.initials === 'string' ? body.initials.trim().toUpperCase() : '';
     if (!/^[A-Z]{2,3}$/.test(mark) || blocked.has(mark)) return fail('bad_initials', 422);
-    return writeRecord(request, mark);
+    if(!allowSignature(clientAddress))return fail('slow_down',429);
+    if(record.sharedSigned && mark!==record.initials)return fail('already_signed',409);
+    try{
+      const {storedInitials,...page}=await register({action:'sign',entryId:digest('rock-public-entry|'+record.entryId),initials:mark});
+      return writeRecord(request,storedInitials,true,{...page,registerAvailable:true});
+    }catch{return fail('register_unavailable',503);}
   }
   return fail('bad_request', 400);
 }

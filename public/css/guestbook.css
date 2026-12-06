@@ -64,6 +64,10 @@
 .rk-dialog .rk-register p,.rk-dialog .rk-register label { color:#57402d; }
 .rk-dialog .rk-register input { max-width:88px; min-height:44px; padding:8px 2px; background:transparent; border:0; border-bottom:1px solid #65523a; border-radius:0; box-shadow:none; color:#322a20; font:600 italic 22px/1.1 'Cormorant Garamond',Georgia,serif; }
 .rk-dialog .rk-register button { min-height:44px; background:#57402d; color:#fff4df; border-color:#57402d; }
+.rk-dialog .rk-signature-history { margin-top:20px; border-top:1px solid #8b7351; padding-top:14px; }
+.rk-dialog .rk-signature-history h4 { margin:0 0 8px; color:#3c3123; font:600 23px Georgia,serif; }
+.rk-dialog .rk-signatures { margin:10px 0 16px; padding-left:2em; columns:3 80px; column-gap:22px; }
+.rk-dialog .rk-signatures li { break-inside:avoid; padding:4px 0; color:#322a20; font:600 italic 21px/1.4 Georgia,serif; }
 /* The stone wall keeps its material; its shared initials field is compact too. */
 #carvebox #cbInput { width:8.5em; max-width:100%; min-height:44px; font-size:22px; letter-spacing:.3em; padding:8px 10px; }
 @media(max-width:480px) {
