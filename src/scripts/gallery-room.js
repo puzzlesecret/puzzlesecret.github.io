@@ -5,6 +5,8 @@ import { buildWinterForest } from './gallery-winter-forest.js';
 import { buildFrontDoor } from './gallery-front-door.js';
 import { buildGalleryStove } from './gallery-stove.js';
 import { buildGalleryDiscoveries } from './gallery-discoveries.js';
+import { buildGrandfatherClock, GRANDFATHER_CLOCK_FACE } from './gallery-grandfather-clock.js';
+import { buildGalleryRadioProp } from './gallery-radio-prop.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /* THE KEEPER'S GALLERY — the front room (Dan, 2026-11-24).
@@ -357,41 +359,17 @@ export function buildGallery(ctx) {
   const hallLight = new THREE.PointLight(0xfff0d8, 1.2, 4, 2); hallLight.position.set(hallX, 2.3, hallZ); scene.add(hallLight);
   // the clock: a tall case, a face that keeps the house's own time (a quarter of an hour slow), a pendulum door
   const clock = new THREE.Group(); clock.position.set(HALL.clockX, 0, HALL.propZ); clock.rotation.y = PI; scene.add(clock);
-  const clockParts = [B(0.46, 1.95, 0.3, mats.woodDark, 0, 0.975, 0, 0, clock), B(0.52, 0.08, 0.34, mats.woodDark, 0, 1.99, 0, 0, clock)];
-  const faceCanvas = document.createElement('canvas'); faceCanvas.width = faceCanvas.height = 128;
-  const faceTex = new THREE.CanvasTexture(faceCanvas); faceTex.colorSpace = THREE.SRGBColorSpace;
-  function drawFace(hh, mm) {
-    const g = faceCanvas.getContext('2d'), c = 64;
-    g.fillStyle = '#f2ead6'; g.beginPath(); g.arc(c, c, 62, 0, PI * 2); g.fill();
-    g.strokeStyle = '#3a2c1c'; g.lineWidth = 3; g.stroke();
-    for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.beginPath(); g.moveTo(c + Math.sin(a) * 50, c - Math.cos(a) * 50); g.lineTo(c + Math.sin(a) * 58, c - Math.cos(a) * 58); g.stroke(); }
-    const ha = ((hh % 12) + mm / 60) * PI / 6, ma = mm * PI / 30;
-    g.lineWidth = 5; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.sin(ha) * 30, c - Math.cos(ha) * 30); g.stroke();
-    g.lineWidth = 3; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.sin(ma) * 46, c - Math.cos(ma) * 46); g.stroke();
-    faceTex.needsUpdate = true;
-  }
+  const clockVisual = buildGrandfatherClock(ctx,clock);
+  const { parts:clockParts, drawFace, pendHinge } = clockVisual;
   const slowNow = () => { const d = new Date(Date.now() - 15 * 60000); return [d.getHours(), d.getMinutes()]; };
   drawFace(...(st.done ? [3, 45] : slowNow()));
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.6 }));
-  face.position.set(0, 1.65, 0.152); clock.add(face);
-  const pendHinge = new THREE.Group(); pendHinge.position.set(-0.15, 0.9, 0.152); clock.add(pendHinge);
-  const pendDoor = B(0.3, 0.6, 0.02, new THREE.MeshStandardMaterial({ color: 0xc9dbe6, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.35 }), 0.15, 0, 0.01, 0, pendHinge);
-  const bob = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), M.brass); bob.position.set(0, 0.75, 0.145); clock.add(bob);
-  clockParts.push(face, pendDoor);
   if (st.done) pendHinge.rotation.y = -1.3;
-  clockParts.forEach((m) => tap(m, 'gclock', 'The clock in the hall', { stand: [-3.05, HALL.standZ], look: [HALL.clockX, 1.5, HALL.propZ] }));
+  clockParts.forEach((m) => tap(m, 'gclock', 'The clock in the hall', { stand: [-3.05, HALL.standZ], look: [HALL.clockX, GRANDFATHER_CLOCK_FACE.y, HALL.propZ-GRANDFATHER_CLOCK_FACE.z] }));
   // the radio, on a small table
   B(0.6, 0.8, 0.4, mats.wood, HALL.radioX, 0.4, HALL.propZ);
-  const radioTex = canvasTex(128, 80, (g, w, h) => {
-    g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c9b89a'; g.fillRect(10, 10, 70, 60);
-    g.strokeStyle = 'rgba(60,40,25,.6)'; for (let y = 16; y < 70; y += 6) { g.beginPath(); g.moveTo(12, y); g.lineTo(78, y); g.stroke(); }
-    g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(102, 28, 10, 0, PI * 2); g.fill(); g.beginPath(); g.arc(102, 56, 10, 0, PI * 2); g.fill();
-  });
-  const radio = B(0.5, 0.32, 0.25, new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.6 }), HALL.radioX, 0.96, HALL.propZ);
-  const rface = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.3), new THREE.MeshStandardMaterial({ map: radioTex, roughness: 0.6 }));
-  rface.rotation.y = PI; rface.position.set(HALL.radioX, 0.96, HALL.propZ-.128); scene.add(rface);
-  [radio, rface].forEach((m) => tap(m, 'gradio', 'The radio in the hall', { stand: [-2.9, HALL.standZ], look: [HALL.radioX, 1.0, HALL.propZ] }));
+  const radioVisual=buildGalleryRadioProp(ctx,clockVisual.materials);
+  const radio=radioVisual.parts[0];
+  radioVisual.parts.forEach(m=>tap(m,'gradio','The radio in the hall',{stand:[-2.9,HALL.standZ],look:[HALL.radioX,1.07,HALL.propZ-.18]}));
 
   /* ---------- the four scraps ---------- */
   const ball = new THREE.Mesh(ctx.paperBall ? ctx.paperBall(0.075, 811) : new THREE.IcosahedronGeometry(0.07, 1), ctx.paperMat || mats.paper);
@@ -603,6 +581,7 @@ export function buildGallery(ctx) {
   /* ---------- the ending: the pendulum door, the prints on the path, the bookmark ---------- */
   let pendAnim = null, turnAnim = null;
   function finish() {
+    drawFace(3,45);
     st.done = true; save(); renderScraps(); lastProgress = Date.now();
     ctx.psEvent(ctx.EV.GALLERY_DONE);
     ctx.playCreak(); pendAnim = { t: 0 };
@@ -751,7 +730,7 @@ export function buildGallery(ctx) {
   }
 
   /* ---------- per frame ---------- */
-  const discoveries=buildGalleryDiscoveries({ctx,mats,tap,kettle,kettleHit,clock,frameHit:frames[2],stoveVisual,recoverPaper:()=>{if(!st.found.includes('kettle')){foundScrap('kettle');return false;}return true;}});
+  const discoveries=buildGalleryDiscoveries({ctx,mats,tap,kettle,kettleHit,clock,radioVisual,frameHit:frames[2],stoveVisual,recoverPaper:()=>{if(!st.found.includes('kettle')){foundScrap('kettle');return false;}return true;}});
   let hintAt = 0;
   function tick(dt, t) {
     passage.tick();
