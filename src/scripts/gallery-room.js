@@ -1,3 +1,4 @@
+import { buildPaperCorner,WRITING_DESK,WRITING_CHAIR } from './gallery-paper-corner.js';
 import { heldPuzzlePacks } from './gallery-collection.js';
 import { buildRockPassage } from './gallery-rock-passage.js';
 import { buildCabin } from './gallery-cabin.js';
@@ -37,14 +38,15 @@ const SAY = {
   windowAfter: 'There are prints on the path now. Yours, I expect.',
   kettle: 'Boiled. No tea again. The kettle does not mind.',
   couch: 'From here I can see all of them. One cushion sits higher than the other.',
-  chair: 'Seventy-five grids, three rows. From up here they look like a field after snow. The chair creaked. It still does.',
+  chair: 'Most of the working grids stayed on the desk. From up here, one loose page has a pencil tick. The chair creaked. It still does.',
   chairDown: 'The chair creaked.',
   clock: 'The clock in the hall. A quarter of an hour slow since I came here. I have never put it right. A house should have one thing in it that is wrong on purpose.',
   radio: 'It has never worked. I have never thrown it out. Those are two separate decisions.',
   shelf: 'Forty-one books. One is shelved upside down. I did not do that. I would like to think I did not do that.',
   pencils: 'Every one of these finished a puzzle. I keep the stubs. I do not know why either.',
   stove: 'Warm enough. Sit down if you like.',
-  field: 'Paper, seventy-five sheets of it. You would see the whole floor from something higher.',
+  field: 'The doorway catches the loose pages. A higher look from the writing chair might help.',
+  desk: 'Seventy-five working grids. A small desk was enough. The drawer sticks, so I leave the pencil here.',
 };
 const SCRAPS = [   // where each row is, and what he says when you find it
   { id: 'floor', place: 'By the front door', line: 'Pencil, a row of a small grid, and a smudge. I drop these. Pick up the others for me.' },
@@ -242,45 +244,17 @@ export function buildGallery(ctx) {
   parcelHit.position.set(0.66, 0.68, -1.34); scene.add(parcelHit);
   tap(parcelHit, 'ggift', window.__psGalleryGift===false ? 'The Gift Edition parcel' : 'Your gift: fifty easy puzzles', { stand: [0.05, -1.75], look: [0.66, 0.65, -1.34] });
 
-  /* ---------- the chair and the field of 75 blank sheets ---------- */
-  const CHAIR = { x: -1.85, z: 0.2 };
-  const chair = new THREE.Group(); chair.position.set(CHAIR.x, 0, CHAIR.z); chair.rotation.y = 0.4; scene.add(chair);
+  /* ---------- the chair and the Keeper’s working papers ---------- */
+  const CHAIR = WRITING_CHAIR;
+  const chair = new THREE.Group(); chair.position.set(CHAIR.x, 0, CHAIR.z); chair.rotation.y = CHAIR.angle; scene.add(chair);
   const chParts = [B(0.44, 0.05, 0.42, mats.wood, 0, 0.46, 0, 0, chair)];
   [[-0.19, 0.18], [0.19, 0.18], [-0.19, -0.18], [0.19, -0.18]].forEach(([x, z]) => chParts.push(B(0.045, 0.46, 0.045, mats.woodDark, x, 0.23, z, 0, chair)));
   chParts.push(B(0.045, 0.55, 0.045, mats.woodDark, -0.19, 0.76, 0.19, 0, chair), B(0.045, 0.55, 0.045, mats.woodDark, 0.19, 0.76, 0.19, 0, chair), B(0.42, 0.08, 0.03, mats.wood, 0, 0.98, 0.19, 0, chair));
   chParts.forEach((m) => tap(m, 'gchair', 'The chair. It creaks.'));
-  const sheetTex = canvasTex(64, 64, (g, w, h) => {
-    g.fillStyle = '#ded4bd'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(120,110,95,0.35)'; g.lineWidth = 1;
-    for (let i = 1; i < 9; i++) { g.beginPath(); g.moveTo(6 + i * 52 / 9, 6); g.lineTo(6 + i * 52 / 9, 58); g.moveTo(6, 6 + i * 52 / 9); g.lineTo(58, 6 + i * 52 / 9); g.stroke(); }
-    g.strokeStyle = 'rgba(80,70,60,0.6)'; g.strokeRect(6, 6, 52, 52);
-  });
-  const sheetGeo = new THREE.PlaneGeometry(0.17, 0.17);
-  const sheets = new THREE.InstancedMesh(sheetGeo, new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.95 }), 75);
-  const dummy = new THREE.Object3D(); let si = 0; let TICK = null;
-  [-2.95, -2.68, -2.41].forEach((x, row) => {
-    for (let k = 0; k < 25; k++) {
-      const z = -2.55 + k * 0.205;
-      if (row === 1 && k === 15) { TICK = { x, z }; }
-      dummy.position.set(x + (R() - 0.5) * 0.02, 0.006, z); dummy.rotation.set(-PI / 2, 0, (R() - 0.5) * 0.12); dummy.updateMatrix();
-      sheets.setMatrixAt(si++, dummy.matrix);
-    }
-  });
-  sheets.instanceMatrix.needsUpdate = true; scene.add(sheets);
-  tap(sheets, 'gfield', 'Seventy-five grids');
-  const tickTex = canvasTex(64, 64, (g, w, h) => {
-    g.fillStyle = '#ded4bd'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(120,110,95,0.35)'; g.lineWidth = 1;
-    for (let i = 1; i < 9; i++) { g.beginPath(); g.moveTo(6 + i * 52 / 9, 6); g.lineTo(6 + i * 52 / 9, 58); g.moveTo(6, 6 + i * 52 / 9); g.lineTo(58, 6 + i * 52 / 9); g.stroke(); }
-    g.strokeStyle = 'rgba(80,70,60,0.6)'; g.strokeRect(6, 6, 52, 52);
-    g.strokeStyle = '#2b2218'; g.lineWidth = 4; g.lineCap = 'round';
-    g.lineWidth = 5; g.beginPath(); g.moveTo(16, 32); g.lineTo(27, 46); g.lineTo(49, 14); g.stroke();
-  });
-  const tickMat = new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.95 });
-  if (st.found.includes('chair')) tickMat.map = tickTex;   // once found, the mark stays
-  const tickSheet = new THREE.Mesh(sheetGeo, tickMat);
-  tickSheet.rotation.set(-PI / 2, 0, -PI / 2); tickSheet.position.set(TICK.x, 0.008, TICK.z); scene.add(tickSheet);
-  tap(tickSheet, 'gtick', 'One sheet has a mark on it');
+  // Preserve downstream book-spine choices from the original two draws per sheet.
+  for(let i=0;i<150;i++)R();
+  const paperCorner=buildPaperCorner({THREE,scene,canvasTex,tap,materials:mats,found:st.found.includes('chair'),knownVisitor:st.found.length>0||st.gridSolved||st.done});
+  const {sheetTex,tickTex,tickMat,tickSheet,TICK}=paperCorner;
 
   /* ---------- the picture rail: existing covers, with planned volumes clearly labelled ---------- */
   const frames = [];
@@ -389,6 +363,7 @@ export function buildGallery(ctx) {
   visitors.table.position.set(1.05, 0, -2.9);
   visitors.table.rotation.y = 0.3;
   OBSTACLES.push(
+    {x:WRITING_DESK.x,z:WRITING_DESK.z,r:WRITING_DESK.radius},
     { x:HALL.clockX, z:HALL.propZ, r:.55 }, { x:HALL.radioX, z:HALL.propZ, r:.45 },
     { x: 0.1, z: -2.9, r: 0.55 }, { x: 1.05, z: -2.9, r: 0.35 },     // shared globe and visitors' table
     { x: 0.78, z: -0.15, r: 0.7 }, { x: 0.78, z: 0.75, r: 0.7 },     // couch
@@ -646,6 +621,8 @@ export function buildGallery(ctx) {
     ['Your gift', () => act('ggift', parcelHit)], ['Door to Vault I', () => act('gdoor', doorHit)],
     ['The window', () => act('gwindow', win)], ['The couch' + (st.found.includes('couch') ? ' ✓' : ''), () => act('gcouch', cparts[0])],
     ['The kettle' + (st.found.includes('kettle') ? ' ✓' : ''), () => act('gkettle', kettleHit)], ['The chair' + (st.found.includes('chair') ? ' ✓' : ''), () => act('gchair', chParts[0])],
+    ['Inspect the marked page',()=>act('gtick',tickSheet)],
+    ['The writing desk',()=>act('gdesk',{userData:{stand:[CHAIR.x+.15,CHAIR.z+.35],look:[WRITING_DESK.x,.76,WRITING_DESK.z]}})],
     ['Volume 1', () => act('gframe', frames[1])], ['The shelf pictures', () => act('gframe', frames[2])],
     ['The clock (hall)', () => act('gclock', clockParts[0])], ['The radio (hall)', () => act('gradio', radio)],
     ['The Rock', () => act('grock', stoneHit)],
@@ -657,6 +634,7 @@ export function buildGallery(ctx) {
   function openList() {
     const g = el('div', 'g-list');
     LIST.forEach(([label, fn]) => {
+      if(label==='Inspect the marked page'&&!onChair)return;
       if(label==='Your gift'&&window.__psGalleryGift===false)return;
       const fixed = label.replace(/ ✓$/, '');
       const done = (fixed === 'The couch' && st.found.includes('couch')) || (fixed === 'The kettle' && st.found.includes('kettle')) || (fixed === 'The chair' && st.found.includes('chair')) || (fixed === 'By the front door' && st.found.includes('floor'));
@@ -702,11 +680,12 @@ export function buildGallery(ctx) {
       case 'gscrap': go(u, () => foundScrap('floor')); return true;
       case 'gchair':
         ctx.moveTo(CHAIR.x, CHAIR.z, () => {
-          onChair = true; ctx.setEye(2.55); ctx.playCreak();
-          ctx.setView(PI / 2 - 0.05, -0.75); tickMat.map = tickTex; tickMat.needsUpdate = true;
+          paperCorner.finish();onChair = true; ctx.setEye(CHAIR.eye); ctx.playCreak();
+          ctx.setView(Math.atan2(CHAIR.x-TICK.x,CHAIR.z-TICK.z),Math.atan2(.01-CHAIR.eye,Math.hypot(TICK.x-CHAIR.x,TICK.z-CHAIR.z))); tickMat.map = tickTex; tickMat.needsUpdate = true;
           ctx.showCaption(SAY.chair, 7000);
         });
         return true;
+      case 'gdesk': go(u,()=>ctx.showCaption(SAY.desk,6500));return true;
       case 'gfield': ctx.showCaption(onChair ? SAY.chair : SAY.field, 5000); return true;
       case 'gtick':
         if (!onChair) { ctx.showCaption(SAY.field, 5000); return true; }
@@ -739,6 +718,7 @@ export function buildGallery(ctx) {
     passage.tick();
     winterForest.tick(dt);
     stoveVisual.tick(dt);
+    paperCorner.tick(dt,{entered:!!ctx.isEntered?.(),visible:!document.hidden,interacting:!!ctx.overlayOpen?.()});
     clockVisual.tick(performance.now()/1000);
     discoveries.tick(dt,t);
     if (onChair && Math.hypot(player.pos.x - CHAIR.x, player.pos.z - CHAIR.z) > 0.35) { onChair = false; ctx.setEye(1.6); ctx.showCaption(SAY.chairDown, 2500); if (!st.found.includes('chair')) { tickMat.map = sheetTex; tickMat.needsUpdate = true; } }
@@ -762,6 +742,8 @@ export function buildGallery(ctx) {
 
   return {
     walkFloors: [hallF],
+    get writing(){return paperCorner;},
+    get initialView(){if(!paperCorner.firstVisit)return null;const p=player.pos;return [Math.atan2(p.x-WRITING_DESK.x,p.z-WRITING_DESK.z),Math.atan2(.5-1.6,Math.hypot(p.x-WRITING_DESK.x,p.z-WRITING_DESK.z))];},
     visit,
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
