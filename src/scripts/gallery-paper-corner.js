@@ -8,7 +8,7 @@ export function paperPlacements(landings=makePaperLandings()){
 }
 export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor=false,materials={},onEntranceWind=()=>{},stopEntranceWind=()=>{},now=()=>performance.now()}){
  const group=new T.Group();group.name='Keeper’s writing desk and papers';scene.add(group);
- let state=readWritingState({knownVisitor}),landings=state.landings,phase=state.seen?'settled':'waiting',elapsed=0,updates=0,checking=false,entryChecked=false,skip=false,entrancePlayed=false,gustStarted=0;
+ let state=readWritingState({knownVisitor}),landings=state.landings,phase=state.seen?'settled':'waiting',elapsed=0,updates=0,checking=false,entryChecked=false,skip=false,entrancePlayed=false,entranceWallStart=null,gustStarted=0;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),firstVisit=!state.seen;
  const texture=marked=>canvasTex(256,320,(g,w,h)=>{
   g.fillStyle='#e1d6bd';g.fillRect(0,0,w,h);
@@ -38,11 +38,15 @@ export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor
  function settled(){drawLoose(10);phase='settled';}
  function finish(){stopEntranceWind();skip=true;if(phase==='settled'&&entryChecked)return;state={...state,seen:true,landings};state.storageOK=saveWritingState(state);entryChecked=true;settled();}
  function beginEntry(){checking=true;
-  const claim=exclusive=>{checking=false;if(globalThis.document?.hidden)return;
+  const claim=exclusive=>{checking=false;if(entryChecked||skip||globalThis.document?.hidden)return;
    state=readWritingState({knownVisitor});landings=state.landings;
    const animate=exclusive&&!state.seen&&!reduced?.matches&&!skip&&state.storageOK!==false;
    state={...state,seen:true,landings};state.storageOK=saveWritingState(state);entryChecked=true;
-   if(animate&&state.storageOK){elapsed=0;gustStarted=now();phase='gust';drawLoose(0);}else settled();
+   // A delayed lock joins the original entrance phase, just like the audio.
+   elapsed=Math.max(0,(now()-entranceWallStart)/1000);gustStarted=entranceWallStart;
+   const papers=animate&&state.storageOK&&elapsed<4.05;
+   if(papers){phase='gust';drawLoose(elapsed);}else settled();
+   if(!entrancePlayed){entrancePlayed=true;onEntranceWind({papers,startedAt:entranceWallStart});}
   };
   try{const locks=globalThis.navigator?.locks;
    if(locks?.request)locks.request(LEGACY_WRITING_KEY,{ifAvailable:true},lock=>{if(!lock){checking=false;return;}claim(true);}).catch(()=>claim(false));
@@ -51,17 +55,17 @@ export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor
 
  }
  function tick(dt,{entered=false,visible=true,interacting=false}={}){
-  if(!visible){stopEntranceWind();if(phase==='gust')finish();return;}
+  if(!visible){stopEntranceWind();if(phase==='gust'||checking)finish();return;}
   if(!entered)return;
+  if(entranceWallStart===null)entranceWallStart=now();
   if(interacting){stopEntranceWind();if(phase!=='settled'||!entryChecked)finish();return;}
-  if(!entrancePlayed){entrancePlayed=true;onEntranceWind();}
   if(!entryChecked&&!checking)beginEntry();
   if(phase!=='gust')return;
   if(skip||reduced?.matches){finish();return;}
-  elapsed=Math.max(elapsed+Math.max(0,Math.min(.1,Number(dt)||0)),(now()-gustStarted)/1000);drawLoose(elapsed);
+  elapsed=Math.max(elapsed,(now()-gustStarted)/1000);drawLoose(elapsed);
   if(elapsed>=4.05)settled();
  }
- globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden&&phase==='gust')finish();});
+ globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden&&(phase==='gust'||checking))finish();});
  // A shallow, narrow desk; its circle is added by the room to normal collision handling.
  const wood=materials.wood||new T.MeshStandardMaterial({color:0x775238,roughness:.86}),edge=materials.woodDark||new T.MeshStandardMaterial({color:0x493526,roughness:.9});
  const cloth=new T.MeshStandardMaterial({color:0x526454,roughness:.96}),brass=new T.MeshStandardMaterial({color:0x9f8657,metalness:.4,roughness:.65});
