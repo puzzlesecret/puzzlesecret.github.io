@@ -4815,7 +4815,7 @@ function tick(dt) {
   galleryAudioT += dt;
   if (galleryAudio && galleryAudioT >= 0.1 && !muted && !document.hidden && actx.state === 'running') {
     galleryAudioT = 0;
-    galleryAudio.update(player.pos, yaw, !!galleryRoom?.below, actx.currentTime, galleryRoom?.soundDepth || 0);
+    galleryAudio.update(player.pos, yaw, !!galleryRoom?.below, actx.currentTime, galleryRoom?.soundDepth || 0, galleryRoom?.clockPosition);
   }
   ambT += dt;
   if (ambient && ambT > 0.4) {

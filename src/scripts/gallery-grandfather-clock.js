@@ -1,3 +1,4 @@
+import { clockPendulumAngle } from './gallery-clock-sound.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export const GRANDFATHER_CLOCK_FACE = Object.freeze({y:1.842,z:.211});
 
@@ -111,11 +112,11 @@ export function buildGrandfatherClock(ctx, clock) {
   }
 
   // Visible rod, weight and rounded bob sit inside the hollow trunk.
-  const pendulum=new T.Group();pendulum.name='Grandfather clock pendulum';clock.add(pendulum);
-  const rod=new T.Mesh(new T.CylinderGeometry(.005,.005,.82,8),darkBrass);rod.position.set(0,1.10,.06);pendulum.add(rod);
-  const bob=new T.Mesh(new T.SphereGeometry(.092,24,12),brass);bob.scale.set(1,1,.23);bob.position.set(0,.69,.065);pendulum.add(bob);
-  const bobRing=new T.Mesh(new T.TorusGeometry(.076,.003,6,40),darkBrass);bobRing.position.set(0,.69,.089);pendulum.add(bobRing);
-  for(const x of [-.085,.085]){const weight=new T.Mesh(new T.CylinderGeometry(.018,.018,.23,12),darkBrass);weight.position.set(x,1.24,.015);pendulum.add(weight);}
+  const pendulum=new T.Group();pendulum.name='Grandfather clock pendulum';pendulum.position.set(0,1.51,.06);clock.add(pendulum);
+  const rod=new T.Mesh(new T.CylinderGeometry(.005,.005,.82,8),darkBrass);rod.position.set(0,-.41,0);pendulum.add(rod);
+  const bob=new T.Mesh(new T.SphereGeometry(.092,24,12),brass);bob.scale.set(1,1,.23);bob.position.set(0,-.82,.005);pendulum.add(bob);
+  const bobRing=new T.Mesh(new T.TorusGeometry(.076,.003,6,40),darkBrass);bobRing.position.set(0,-.82,.029);pendulum.add(bobRing);
+  for(const x of [-.085,.085]){const weight=new T.Mesh(new T.CylinderGeometry(.018,.018,.23,12),darkBrass);weight.position.set(x,1.24,.015);clock.add(weight);}
   const pendHinge=new T.Group();pendHinge.name='Grandfather clock glazed door hinge';pendHinge.position.set(-.15,.9,.198);clock.add(pendHinge);
   const doorFrame=new T.Group();doorFrame.name='Grandfather clock glazed door';pendHinge.add(doorFrame);
   const doorParts=[];
@@ -127,5 +128,7 @@ export function buildGrandfatherClock(ctx, clock) {
   for(const y of [-.32,.32])doorBox(.015,.045,.018,darkBrass,.005,y,.029);
   doorBox(.014,.07,.018,brass,.272,-.04,.033);
   parts.push(...doorParts);
-  return {parts,drawFace,faceTex,pendHinge,pendDoor:glass,bob,materials:{wood,edge,brass,darkBrass,shadow}};
+  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const tick=(seconds)=>{pendulum.rotation.z=motion?.matches?0:clockPendulumAngle(seconds);};
+  return {tick,pendulum,parts,drawFace,faceTex,pendHinge,pendDoor:glass,bob,materials:{wood,edge,brass,darkBrass,shadow}};
 }
