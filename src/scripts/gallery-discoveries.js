@@ -1,5 +1,6 @@
 const STORE = 'ps_gallery_discoveries_v1';
 import { GALLERY_HALL as HALL } from './gallery-hall.js';
+import { GRANDFATHER_CLOCK_FACE } from './gallery-grandfather-clock.js';
 const IDS = ['steam', 'clock', 'mirror', 'frame', 'chart', 'radio'];
 const TITLES = { steam: 'The ship on glass', clock: 'The clock’s other side', mirror: 'A reflected note', frame: 'Behind the crooked frame', chart: 'A small voyage', radio: 'Evening on the air' };
 const NEXT = { steam: 'clock', clock: 'mirror', mirror: 'frame', frame: 'chart', chart: 'radio' };
@@ -23,7 +24,7 @@ export function discoveryCardSVG(id) {
     const n = IDS.indexOf(id) + 1;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-label="${esc(TITLES[id])}"><rect width="1000" height="650" rx="22" fill="#e9ddc3"/><path d="M28 28h944v594H28zM39 39h922v572H39z" fill="none" stroke="#7d633d" stroke-width="2"/><g color="#536654" transform="translate(90 -20)">${icon(id)}</g><text x="500" y="92" text-anchor="middle" font-family="Georgia,serif" font-size="25" fill="#675334">A discovery in the Keeper’s Gallery</text><text x="500" y="515" text-anchor="middle" font-family="Georgia,serif" font-size="42" fill="#342b20">${esc(TITLES[id])}</text><text x="500" y="568" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#675334">Prize card ${n} of 6 · A small thing worth looking for</text></svg>`;
 }
-export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clock, frameHit, stoveVisual, recoverPaper }) {
+export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clock, radioVisual, frameHit, stoveVisual, recoverPaper }) {
     const { THREE: T, scene, canvasTex, box, OBSTACLES, camera } = ctx;
     let raw = {};
     try {
@@ -222,12 +223,6 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     B(.025, .14, .018, mats.woodDark, 0, -.16, 0, mirror);
     const reflectedNote = label('THE SEA FRAME\nOPENS AT THE\nLOWER CORNER.');
     hit(mirror, .25, .38, .06, 0, -.055, .025, 'mirror', 'The hand mirror');
-    const pilot = new T.Mesh(new T.SphereGeometry(.013, 8, 6), new T.MeshBasicMaterial({ color: 0x9c7747 }));
-    pilot.position.set(HALL.radioX-.18, 1.025, HALL.propZ-.145);
-    scene.add(pilot);
-    const dialFace = panel(label('550   650   750   850   950', 512, 90), .29, .052, scene, HALL.radioX-.02, 1.025, HALL.propZ-.148, Math.PI);
-    const needle = B(.005, .048, .003, ink, HALL.radioX-.14, 1.025, HALL.propZ-.153);
-    needle.name = 'Radio tuning needle';
     // Native dialog provides focus containment and inert background without new movement handlers.
     const style = document.createElement('style');
     style.textContent = `
@@ -450,7 +445,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     function viewReveal(id){
         close();const visit=++navigationVisit;
         const stand=id==='steam'?[2.3,1.45]:id==='frame'?[-2.05,.3]:id==='clock'||id==='mirror'?[-3.05,HALL.standZ]:[-1.25,2.45];
-        const target=id==='steam'?[3.55,1.3,2.5]:id==='frame'?[-3.8,1.6,.3]:id==='mirror'?[-3.02,1.3,HALL.propZ-.5]:id==='clock'?[HALL.clockX+.1,1.2,HALL.propZ-.3]:[-.45,.6,1.64];
+        const target=id==='steam'?[3.55,1.3,2.5]:id==='frame'?[-3.8,1.6,.3]:id==='mirror'?[-3.02,1.3,HALL.propZ-.5]:id==='clock'?[HALL.clockX,GRANDFATHER_CLOCK_FACE.y,HALL.propZ-GRANDFATHER_CLOCK_FACE.z]:[-.45,.6,1.64];
         ctx.goThen(...stand,()=>{if(visit===navigationVisit)aim(...target);});
     }
     function placeOnStove(){
@@ -515,8 +510,8 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
             mirrorFace.material.needsUpdate = true;
             mirrorAtClock = false;
         }
-        needle.position.x = HALL.radioX-.14 + (dial - 550) / 400 * .24;
-        pilot.material.color.setHex(radioOn ? 0xffbc68 : 0x9c7747);
+        radioVisual.setState(dial,radioOn);
+
     }
     return { open, menu, collection, tick, placeOnStove, returnClock, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
 }
