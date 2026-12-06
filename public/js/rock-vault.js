@@ -22,7 +22,7 @@
     b.addEventListener('click', fn);
     return b;
   }
-  async function api(body) {
+  async function api(body, cursor = null) {
     const options = {credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(14000)};
     if (body) {
       const headers = {'Content-Type':'application/json'};
@@ -35,7 +35,7 @@
       }
       Object.assign(options, {method:'POST', headers, body:JSON.stringify(body)});
     }
-    const r = await fetch('/api/rock', options);
+    const r = await fetch('/api/rock' + (cursor ? '?cursor='+encodeURIComponent(cursor) : ''), options);
     const j = await r.json();
     return {...j, status:r.status};
   }
@@ -311,18 +311,21 @@
         box.append(node('p','This browser did not keep the completion cookie. You can save the blank bookplate now. Allow first-party cookies on this site to sign or return later.'));
         return;
       }
-      if(Array.isArray(j.marks) && j.marks.length) box.append(node('p','Recent initials · '+j.marks.join(' · '),'rk-marks'));
-      if(j.signed){
+      if(j.signed && j.sharedSigned){
         const confirmation=node('p','Signed '+(j.initials||'here')+'. Save your bookplate above to keep a copy with your initials.');
         confirmation.tabIndex=-1; box.append(confirmation);
         if(justSigned) confirmation.focus();
+        history(j);
         return;
       }
       const form=node('form'),label=node('label','Leave your initials (2–3 letters)'),input=node('input');
       input.maxLength=3;input.pattern='[A-Za-z]{2,3}';input.required=true;input.autocomplete='off';input.autocapitalize='characters';input.spellcheck=false;
-      label.append(input);const sign=button('Sign the register',()=>{});sign.type='submit';
+      if(j.signed && /^[A-Z]{2,3}$/.test(j.initials||''))input.value=j.initials;
+      label.append(input);const sign=button('Sign the shared register',()=>{});sign.type='submit';
       const msg=node('p','','rk-status');msg.setAttribute('role','status');
-      form.append(label,sign);box.append(node('p','Your signature stays in this browser for up to a year. Save the signed bookplate to keep it.'),form,msg);
+      form.append(label,sign);
+      if(j.signed)box.append(node('p','Your earlier signature was saved only in this browser. You can add it to the shared register now.'));
+      box.append(node('p','Your initials will be visible to other visitors here. After signing, you can read the earlier signatures. Signing is optional.'),form,msg);
       form.addEventListener('submit',async e=>{
         e.preventDefault();if(sign.disabled || pendingSignature)return;
         const initials=input.value.toUpperCase();sign.disabled=true;input.disabled=true;msg.textContent='Adding your mark…';
@@ -335,10 +338,42 @@
           else if(reply.reason==='bad_initials') msg.textContent='Please choose a different set of two or three letters.';
           else if(reply.status===429) msg.textContent='Please wait a little before signing again.';
           else if(reply.status===403) msg.textContent='Reopen The Rock and set the dial again to sign.';
+          else if(reply.reason==='register_unavailable')msg.textContent='The shared register could not confirm your signature. Please try again; a retry will not add it twice.';
           else msg.textContent='The register could not save your mark. Please try again.';
         }catch{if(live())msg.textContent='The register is out of reach. Try again when you are connected.';}
         finally{pendingSignature=null;sign.disabled=false;input.disabled=false;}
       });
+    }
+    function history(j) {
+      const section=node('section',null,'rk-signature-history');section.setAttribute('aria-label','Shared visitor signatures');
+      section.append(node('h4','Visitors who signed here'));
+      const count=node('p'),list=node('ol',null,'rk-signatures'),message=node('p','','rk-status');message.setAttribute('role','status');
+      const more=button('Read earlier signatures',()=>readMore());section.append(count,list,message,more);box.append(section);
+      let cursor=null,loading=false,first=true;
+      const append=(page,announce=false)=>{
+        const entries=Array.isArray(page.entries)?page.entries.filter(mark=>typeof mark==='string'&&/^[A-Z]{2,3}$/.test(mark)):[];
+        const added=entries.map(mark=>node('li',mark));added.forEach(item=>list.append(item));
+        count.textContent=Number.isSafeInteger(page.total)?page.total+' shared signatures':'';
+        cursor=page.nextCursor||null;first=false;more.hidden=!cursor;more.textContent='Read earlier signatures';
+        message.textContent=list.children.length?'':'No shared signatures are visible yet.';
+        if(announce){
+          message.textContent=entries.length+' signatures loaded.'+(cursor?'':' All earlier signatures are shown.');
+          if(added.length){added[0].tabIndex=-1;added[0].focus();}
+        }
+      };
+      async function readMore(){
+        if(loading||!live())return;loading=true;more.disabled=true;message.textContent='Opening the shared pages…';
+        try{
+          const page=await api(null,first?null:cursor);
+          if(!live())return;
+          if(!page.ok||!page.sharedSigned||page.registerAvailable!==true)throw new Error('unavailable');
+          append(page,true);
+        }catch{
+          if(live()){message.textContent='The shared signatures could not be loaded. Your signature is still saved.';more.hidden=false;more.textContent='Try loading signatures again';}
+        }finally{loading=false;more.disabled=false;}
+      }
+      if(j.registerAvailable===true)append(j);
+      else{message.textContent='The shared signatures could not be loaded. Your signature is still saved.';more.textContent='Try loading signatures again';}
     }
     const progress=node('p',pendingSignature?'Finishing your signature…':'Opening the register…');
     progress.setAttribute('role','status');box.append(progress);
@@ -348,7 +383,7 @@
       try {
         const latest=await api();
         if(live() && latest.ok) record=latest;
-      } catch { /* The last known record can still be read offline. */ }
+      } catch { if(record)record={...record,registerAvailable:false}; }
       if(live()) draw(record || {});
     }
     loadRegister();
