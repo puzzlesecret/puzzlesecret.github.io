@@ -736,6 +736,7 @@ export function buildGallery(ctx) {
     passage.tick();
     winterForest.tick(dt);
     stoveVisual.tick(dt);
+    clockVisual.tick(performance.now()/1000);
     discoveries.tick(dt,t);
     if (onChair && Math.hypot(player.pos.x - CHAIR.x, player.pos.z - CHAIR.z) > 0.35) { onChair = false; ctx.setEye(1.6); ctx.showCaption(SAY.chairDown, 2500); if (!st.found.includes('chair')) { tickMat.map = sheetTex; tickMat.needsUpdate = true; } }
     if (hud.hidden && ctx.isEntered && ctx.isEntered()) hud.hidden = false;
@@ -762,6 +763,7 @@ export function buildGallery(ctx) {
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},
     get soundDepth(){return passage.soundDepth;},
+    get clockPosition(){return clock.position;},
     get discoveries(){return discoveries;},
     walkToPoint: passage.destination,
     constrainPlayer: passage.constrainPlayer,

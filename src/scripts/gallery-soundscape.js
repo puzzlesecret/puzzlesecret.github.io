@@ -1,3 +1,4 @@
+import { createGalleryClockSound } from './gallery-clock-sound.js';
 import { createCellarAmbience } from './gallery-cellar-sound.js';
 import { createGalleryRadio } from './gallery-radio.js';
 // Quiet cabin ambience, generated locally. No samples, requests or timers.
@@ -45,6 +46,7 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   // Keep the approved upstairs random sequence unchanged at depth zero.
   const cellar = createCellarAmbience(ctx, bus);
   const radio = createGalleryRadio(ctx, bus);
+  const hallClock = createGalleryClockSound(ctx, bus);
   function noise(destinationNode, frequency, volume, offset = 0) {
     const source = own(ctx.createBufferSource()); source.buffer = noiseBuffer; source.loop = true;
     const lp = filter('lowpass', frequency), level = gain(volume);
@@ -129,12 +131,13 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
       finite(source, i === 2 ? [level, delay, echo] : [level], time, i === 2 ? 6.6 : 6.1);
     });
   }
-  function update(position, yaw = 0, below = false, time = ctx.currentTime, depth = Number(below)) {
+  function update(position, yaw = 0, below = false, time = ctx.currentTime, depth = Number(below), clockPosition) {
     if (disposed) return;
     const amount = Math.max(0, Math.min(1, Number(depth) || 0));
     lastMix = gallerySoundMix(position, yaw, amount);
     cellar.update(position, yaw, amount, time);
     radio.update(position,yaw,amount,time);
+    hallClock.update(position,yaw,amount,time,performance.now()/1000,Date.now(),clockPosition);
     for (const [key, value] of Object.entries(lastMix)) {
       emitters[key].level.gain.setTargetAtTime(value.gain, time, 0.22);
       if (emitters[key].pan.pan) emitters[key].pan.pan.setTargetAtTime(value.pan, time, 0.22);
@@ -150,9 +153,10 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
     disposed = true;
     cellar.dispose();
     radio.dispose();
+    hallClock.dispose();
     for (const s of sources) { try { s.stop(); } catch {} s.onended = null; }
     for (const n of nodes) n.disconnect();
     nodes.clear(); sources.clear();
   }
-  return { update, dispose, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect() }) };
+  return { update, dispose, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect(),clock:hallClock.inspect() }) };
 }
