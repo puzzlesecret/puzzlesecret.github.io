@@ -1,3 +1,4 @@
+import { createEntranceWind } from './gallery-entrance-wind.js';
 import { createGalleryClockSound } from './gallery-clock-sound.js';
 import { createCellarAmbience } from './gallery-cellar-sound.js';
 import { createGalleryRadio } from './gallery-radio.js';
@@ -47,6 +48,8 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
   const cellar = createCellarAmbience(ctx, bus);
   const radio = createGalleryRadio(ctx, bus);
   const hallClock = createGalleryClockSound(ctx, bus);
+  // Bypass the slow ambience fade so the entrance push is immediate.
+  const entranceWind = createEntranceWind(ctx, destination);
   function noise(destinationNode, frequency, volume, offset = 0) {
     const source = own(ctx.createBufferSource()); source.buffer = noiseBuffer; source.loop = true;
     const lp = filter('lowpass', frequency), level = gain(volume);
@@ -154,9 +157,10 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
     cellar.dispose();
     radio.dispose();
     hallClock.dispose();
+    entranceWind.dispose();
     for (const s of sources) { try { s.stop(); } catch {} s.onended = null; }
     for (const n of nodes) n.disconnect();
     nodes.clear(); sources.clear();
   }
-  return { update, dispose, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect(),clock:hallClock.inspect() }) };
+  return { update, dispose, playEntranceWind:entranceWind.play, stopEntranceWind:entranceWind.stop, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect(),clock:hallClock.inspect(),entranceWind:entranceWind.inspect() }) };
 }

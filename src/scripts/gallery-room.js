@@ -253,8 +253,10 @@ export function buildGallery(ctx) {
   chParts.forEach((m) => tap(m, 'gchair', 'The chair. It creaks.'));
   // Preserve downstream book-spine choices from the original two draws per sheet.
   for(let i=0;i<150;i++)R();
-  const paperCorner=buildPaperCorner({THREE,scene,canvasTex,tap,materials:mats,found:st.found.includes('chair'),knownVisitor:st.found.length>0||st.gridSolved||st.done});
+  const paperCorner=buildPaperCorner({THREE,scene,canvasTex,tap,materials:mats,found:st.found.includes('chair'),knownVisitor:st.found.length>0||st.gridSolved||st.done,onEntranceWind:()=>ctx.playEntranceWind?.(),stopEntranceWind:()=>ctx.stopEntranceWind?.()});
   const {sheetTex,tickTex,tickMat,tickSheet,TICK}=paperCorner;
+  // Watch the first draft from the threshold; leave room for the full phone fan.
+  if(paperCorner.firstVisit){player.pos.set(0,0,3.6);player.target.copy(player.pos);}
 
   /* ---------- the picture rail: existing covers, with planned volumes clearly labelled ---------- */
   const frames = [];
@@ -743,7 +745,7 @@ export function buildGallery(ctx) {
   return {
     walkFloors: [hallF],
     get writing(){return paperCorner;},
-    get initialView(){if(!paperCorner.firstVisit)return null;const p=player.pos;return [Math.atan2(p.x-WRITING_DESK.x,p.z-WRITING_DESK.z),Math.atan2(.5-1.6,Math.hypot(p.x-WRITING_DESK.x,p.z-WRITING_DESK.z))];},
+    get initialView(){if(!paperCorner.firstVisit)return null;const p=player.pos;return [Math.atan2(p.x-(WRITING_DESK.x+.32),p.z-(WRITING_DESK.z-.40)),Math.atan2(.65-1.6,Math.hypot(p.x-(WRITING_DESK.x+.32),p.z-(WRITING_DESK.z-.40)))];},
     visit,
     focusList: () => bList.focus({ preventScroll: true }),
     get below(){return passage.below;},

@@ -6,6 +6,7 @@ import { PAGE_WORDS, FINAL_LETTER, NUM_WORD, NOTEBOOK } from '../lib/lore.js';
 import { buildGallery } from './gallery-room.js';
 import { hallBound, hallSlide, hallRoute } from './gallery-hall.js';
 import { createGallerySoundscape } from './gallery-soundscape.js';
+import { ENTRANCE_WIND_SECONDS } from './gallery-entrance-wind.js';
 
 /* Small event helpers — the same shape as public/js/events.js so a call reads the same in
    both vault modules. Non-blocking, silent on failure. Every string here must match the
@@ -1913,15 +1914,30 @@ doorwayLight.position.set(0, 2.2, 3.6); scene.add(doorwayLight);
 /* ================= audio (ported from the landing) ================= */
 let actx = null, master = null, ambient = null, galleryAudio = null, audioReady = false, muted = false;
 let galleryAudioT = 0;
+let entranceWindAt=null,entranceWindStarted=false;
+function tryEntranceWind(){
+  if(entranceWindAt===null||entranceWindStarted||muted||document.hidden||!galleryAudio||actx?.state!=='running')return;
+  const offset=(performance.now()-entranceWindAt)/1000;
+  if(offset>=ENTRANCE_WIND_SECONDS){entranceWindAt=null;return;}
+  entranceWindStarted=galleryAudio.playEntranceWind(Math.max(0,offset));
+}
+function playEntranceWind(){
+  entranceWindAt=performance.now();entranceWindStarted=false;
+  if(muted||document.hidden){entranceWindAt=null;return;}
+  // The preceding same-origin door gesture may already permit playback.
+  // Otherwise resume stays browser-blocked until a gesture in this document.
+  initAudio();startAmbient();tryEntranceWind();
+}
+function stopEntranceWind(){entranceWindAt=null;galleryAudio?.stopEntranceWind();}
 function initAudio() {
-  if (audioReady) { if (!muted) actx.resume().catch(() => {}); return; }
+  if (audioReady) { if (!muted) actx.resume().then(tryEntranceWind).catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   actx = new AC();
   master = actx.createGain(); master.gain.value = muted ? 0 : 0.9;
   master.connect(actx.destination);
   audioReady = true;
-  if (!muted) actx.resume().catch(() => {});
+  if (!muted) actx.resume().then(tryEntranceWind).catch(() => {});
 }
 function makeNoise() {
   const len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
@@ -2024,6 +2040,7 @@ function startAmbient() {
   if (!audioReady) return;
   if (GALLERY) {
     if (!galleryAudio) galleryAudio = createGallerySoundscape(actx, master);
+    tryEntranceWind();
     return;
   }
   if (ambient) return;
@@ -2112,7 +2129,7 @@ function playThud() { // locked door
 function setMuted(m) {
   muted = m;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (m) stopVoice();
+  if (m) {stopVoice();stopEntranceWind();}
   if (master && actx) master.gain.setTargetAtTime(m ? 0 : 0.9, actx.currentTime, 0.03);
   if (actx) { (m || document.hidden ? actx.suspend() : actx.resume()).catch(() => {}); }
   const muteButton = document.getElementById('muteBtn');
@@ -2231,6 +2248,7 @@ function afterVoice(fn, minMs = 0) {
   a.addEventListener('ended', done);
 }
 function silenceAll() {
+  stopEntranceWind();
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   stopVoice();
   try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}
@@ -4576,6 +4594,7 @@ if (GALLERY) {
     paperBall: paperBallFn, paperMat: paperBallMat, EV: PS_EV,
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
+    playEntranceWind,stopEntranceWind,
     playGalleryRadio:(on)=>{initAudio();startAmbient();galleryAudio?.setRadio(on);},
     cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;hallWaypoints=[];}, confirmExit:()=>window.__psConfirmGalleryExit(),
     placeInGallery:(x,z)=>{hallWaypoints=[];pendingAction=null;player.pos.set(x,0,z);clampPos(player.pos);player.target.copy(player.pos);},

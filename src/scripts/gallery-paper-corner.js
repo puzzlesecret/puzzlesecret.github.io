@@ -1,14 +1,14 @@
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {WRITING_STATE_KEY,WRITING_DESK,WRITING_CHAIR,MARKED_PAGE,makePaperLandings,readWritingState,saveWritingState,paperFlight} from './gallery-writing-state.js';
+import {LEGACY_WRITING_KEY,WRITING_STATE_KEY,WRITING_DESK,WRITING_CHAIR,MARKED_PAGE,makePaperLandings,readWritingState,saveWritingState,paperFlight} from './gallery-writing-state.js';
 export {WRITING_DESK,WRITING_CHAIR};
 export const PAPER_CORNER=Object.freeze({width:.24,height:.31,marked:MARKED_PAGE});
 export function paperPlacements(landings=makePaperLandings()){
- const pages=[];for(let stack=0;stack<3;stack++)for(let i=0;i<22;i++)pages.push({x:WRITING_DESK.x+Math.sin(i*2.1+stack)*.006,z:-1.55+stack*.35+Math.cos(i*1.7+stack)*.006,y:.767+i*.00045,angle:Math.sin(i*.81+stack)*.025,stack,marked:false});
+ const pages=[];for(let stack=0;stack<3;stack++)for(let i=0;i<22;i++)pages.push({x:WRITING_DESK.x+Math.sin(i*2.1+stack)*.006,z:WRITING_DESK.z-.30+stack*.35+Math.cos(i*1.7+stack)*.006,y:.767+i*.00045,angle:Math.sin(i*.81+stack)*.025,stack,marked:false});
  landings.forEach((p,i)=>pages.push({...p,stack:null,marked:i===3}));return pages;
 }
-export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor=false,materials={}}){
+export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor=false,materials={},onEntranceWind=()=>{},stopEntranceWind=()=>{},now=()=>performance.now()}){
  const group=new T.Group();group.name='Keeper’s writing desk and papers';scene.add(group);
- let state=readWritingState({knownVisitor}),landings=state.landings,phase=state.seen?'settled':'waiting',elapsed=0,updates=0,checking=false,entryChecked=false,skip=false;
+ let state=readWritingState({knownVisitor}),landings=state.landings,phase=state.seen?'settled':'waiting',elapsed=0,updates=0,checking=false,entryChecked=false,skip=false,entrancePlayed=false,gustStarted=0;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),firstVisit=!state.seen;
  const texture=marked=>canvasTex(256,320,(g,w,h)=>{
   g.fillStyle='#e1d6bd';g.fillRect(0,0,w,h);
@@ -36,28 +36,29 @@ export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor
   });looseSheets.instanceMatrix.needsUpdate=true;updates++;
  }
  function settled(){drawLoose(10);phase='settled';}
- function finish(){skip=true;if(phase==='settled'&&entryChecked)return;state={...state,seen:true,landings};state.storageOK=saveWritingState(state);entryChecked=true;settled();}
+ function finish(){stopEntranceWind();skip=true;if(phase==='settled'&&entryChecked)return;state={...state,seen:true,landings};state.storageOK=saveWritingState(state);entryChecked=true;settled();}
  function beginEntry(){checking=true;
   const claim=exclusive=>{checking=false;if(globalThis.document?.hidden)return;
    state=readWritingState({knownVisitor});landings=state.landings;
    const animate=exclusive&&!state.seen&&!reduced?.matches&&!skip&&state.storageOK!==false;
    state={...state,seen:true,landings};state.storageOK=saveWritingState(state);entryChecked=true;
-   if(animate&&state.storageOK){elapsed=0;phase='gust';drawLoose(0);}else settled();
+   if(animate&&state.storageOK){elapsed=0;gustStarted=now();phase='gust';drawLoose(0);}else settled();
   };
   try{const locks=globalThis.navigator?.locks;
-   if(locks?.request)locks.request(WRITING_STATE_KEY,{ifAvailable:true},lock=>{if(!lock){checking=false;return;}claim(true);}).catch(()=>claim(false));
+   if(locks?.request)locks.request(LEGACY_WRITING_KEY,{ifAvailable:true},lock=>{if(!lock){checking=false;return;}claim(true);}).catch(()=>claim(false));
    else claim(false);
   }catch{claim(false);}
 
  }
  function tick(dt,{entered=false,visible=true,interacting=false}={}){
-  if(!visible){if(phase==='gust')finish();return;}
+  if(!visible){stopEntranceWind();if(phase==='gust')finish();return;}
   if(!entered)return;
-  if(interacting){if(phase!=='settled'||!entryChecked)finish();return;}
+  if(interacting){stopEntranceWind();if(phase!=='settled'||!entryChecked)finish();return;}
+  if(!entrancePlayed){entrancePlayed=true;onEntranceWind();}
   if(!entryChecked&&!checking)beginEntry();
   if(phase!=='gust')return;
   if(skip||reduced?.matches){finish();return;}
-  elapsed+=Math.max(0,Math.min(.1,Number(dt)||0));drawLoose(elapsed);
+  elapsed=Math.max(elapsed+Math.max(0,Math.min(.1,Number(dt)||0)),(now()-gustStarted)/1000);drawLoose(elapsed);
   if(elapsed>=4.05)settled();
  }
  globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden&&phase==='gust')finish();});
@@ -71,9 +72,9 @@ export function buildPaperCorner({THREE:T,scene,canvasTex,tap,found,knownVisitor
  for(const x of [-.19,.19])for(const z of [-.45,.45])piece(.04,.72,.04,edge,desk.x+x,.36,desk.z+z);
  piece(.025,.16,.88,edge,desk.x+.235,.64,desk.z);piece(.028,.12,.79,wood,desk.x+.25,.64,desk.z);
  piece(.018,.016,.11,brass,desk.x+.273,.64,desk.z);
- piece(.34,.006,.31,cloth,desk.x,.763,-1.55);piece(.34,.006,.31,cloth,desk.x,.763,-1.20);
- piece(.35,.009,.018,edge,desk.x,.767,-1.375);
- piece(.009,.007,.18,wood,desk.x+.15,.767,-1.60);piece(.009,.007,.023,edge,desk.x+.15,.767,-1.70);
+ piece(.34,.006,.31,cloth,desk.x,.763,desk.z-.30);piece(.34,.006,.31,cloth,desk.x,.763,desk.z+.05);
+ piece(.35,.009,.018,edge,desk.x,.767,desk.z-.125);
+ piece(.009,.007,.18,wood,desk.x+.15,.767,desk.z-.35);piece(.009,.007,.023,edge,desk.x+.15,.767,desk.z-.45);
  for(const [mat,geos]of batches){const mesh=new T.Mesh(mergeGeometries(geos,false),mat);mesh.name=mat===cloth?'Open cloth folio on writing desk':mat===brass?'Writing desk drawer pull':mat===wood?'Small walnut writing desk':'Desk legs and binding';group.add(mesh);tap(mesh,'gdesk','The small writing desk',{stand:[WRITING_CHAIR.x+.15,WRITING_CHAIR.z+.35],look:[desk.x,.76,desk.z]});geos.forEach(g=>g.dispose());}
  if(state.seen||reduced?.matches)settled();else drawLoose(0);
  return {group,sheetTex,tickTex,sheetGeo,sheets,looseSheets,tickMat,tickSheet,TICK:MARKED_PAGE,tick,finish,firstVisit,
