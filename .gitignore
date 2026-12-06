@@ -22,3 +22,6 @@ _content/
 # Telegram chat exports of the Keeper log: since 2026-10-01 they quote every true word.
 ChatExport*/
 result*.json
+
+# Licensed entrance recording: materialized for the built game, never source distribution.
+/public/audio/gallery/approved-wind-papers-v1.wav

@@ -6,7 +6,7 @@ import { PAGE_WORDS, FINAL_LETTER, NUM_WORD, NOTEBOOK } from '../lib/lore.js';
 import { buildGallery } from './gallery-room.js';
 import { hallBound, hallSlide, hallRoute } from './gallery-hall.js';
 import { createGallerySoundscape } from './gallery-soundscape.js';
-import { ENTRANCE_WIND_SECONDS } from './gallery-entrance-wind.js';
+import { ENTRANCE_WIND_SECONDS, preloadEntranceFoley } from './gallery-entrance-wind.js';
 
 /* Small event helpers — the same shape as public/js/events.js so a call reads the same in
    both vault modules. Non-blocking, silent on failure. Every string here must match the
@@ -130,6 +130,7 @@ const FROM_DOOR = qs.get('from') === 'door';
    is a Gallery visitor on every load, in every tab. Its far door is the door to Vault I: a word from
    inside a book (or any true book word) turns this browser into an ordinary visitor and walks it in. */
 const GALLERY = window.__psGallery === true;
+if (GALLERY) preloadEntranceFoley();
 function paintedDestination() {
   const query=new URLSearchParams(location.search);
   query.set('mode','painted');
@@ -1921,8 +1922,8 @@ function tryEntranceWind(){
   if(offset>=ENTRANCE_WIND_SECONDS){entranceWindAt=null;return;}
   entranceWindStarted=galleryAudio.playEntranceWind(Math.max(0,offset));
 }
-function playEntranceWind(){
-  entranceWindAt=performance.now();entranceWindStarted=false;
+function playEntranceWind({startedAt=performance.now()}={}){
+  entranceWindAt=startedAt;entranceWindStarted=false;
   if(muted||document.hidden){entranceWindAt=null;return;}
   // The preceding same-origin door gesture may already permit playback.
   // Otherwise resume stays browser-blocked until a gesture in this document.
@@ -4126,7 +4127,7 @@ function begin(withAudio) {
   gate.classList.add('gone');
   fadeEl.classList.add('clear');
   if (withAudio) {
-    initAudio(); startAmbient(); playBoom();
+    initAudio(); startAmbient(); if (!GALLERY) playBoom();
     setTimeout(() => sayEntry(), 1300);
   } else {
     if (GALLERY) showCaption(GALLERY_ENTRY, 10000); else if (GUEST) showCaption(GUEST.frags.length ? GUEST.entry : GUEST.retired, 8000); else if (ARRIVAL_ACT) sayEntry(); else showCaption(VO.entry.text, 6500);
@@ -4834,6 +4835,7 @@ function tick(dt) {
   galleryAudioT += dt;
   if (galleryAudio && galleryAudioT >= 0.1 && !muted && !document.hidden && actx.state === 'running') {
     galleryAudioT = 0;
+    tryEntranceWind();
     galleryAudio.update(player.pos, yaw, !!galleryRoom?.below, actx.currentTime, galleryRoom?.soundDepth || 0, galleryRoom?.clockPosition);
   }
   ambT += dt;

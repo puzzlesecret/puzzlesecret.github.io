@@ -253,7 +253,7 @@ export function buildGallery(ctx) {
   chParts.forEach((m) => tap(m, 'gchair', 'The chair. It creaks.'));
   // Preserve downstream book-spine choices from the original two draws per sheet.
   for(let i=0;i<150;i++)R();
-  const paperCorner=buildPaperCorner({THREE,scene,canvasTex,tap,materials:mats,found:st.found.includes('chair'),knownVisitor:st.found.length>0||st.gridSolved||st.done,onEntranceWind:()=>ctx.playEntranceWind?.(),stopEntranceWind:()=>ctx.stopEntranceWind?.()});
+  const paperCorner=buildPaperCorner({THREE,scene,canvasTex,tap,materials:mats,found:st.found.includes('chair'),knownVisitor:st.found.length>0||st.gridSolved||st.done,onEntranceWind:options=>ctx.playEntranceWind?.(options),stopEntranceWind:()=>ctx.stopEntranceWind?.()});
   const {sheetTex,tickTex,tickMat,tickSheet,TICK}=paperCorner;
   // Watch the first draft from the threshold; leave room for the full phone fan.
   if(paperCorner.firstVisit){player.pos.set(0,0,3.6);player.target.copy(player.pos);}

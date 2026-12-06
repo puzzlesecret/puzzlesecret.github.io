@@ -1,0 +1,7 @@
+Gallery entrance recording: "Wind blowing papers" (Mixkit sound effect 2652).
+Source: https://mixkit.co/free-sound-effects/blow/
+License: Mixkit Sound Effects Free License — https://mixkit.co/license/#sfxFree
+
+Used in the PuzzleSecret Gallery game as the exact original WAV.
+The recording is downloaded and verified during the build, and is not included
+in this public source repository or offered as a standalone stock download.
