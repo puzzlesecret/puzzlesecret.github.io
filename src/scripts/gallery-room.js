@@ -1,3 +1,4 @@
+import { heldPuzzlePacks } from './gallery-collection.js';
 import { buildRockPassage } from './gallery-rock-passage.js';
 import { buildCabin } from './gallery-cabin.js';
 import { GALLERY_HALL as HALL } from './gallery-hall.js';
@@ -449,8 +450,9 @@ export function buildGallery(ctx) {
   const hud = el('div'); hud.id = 'gHud';
   const bGift = el('button', null, 'Your gift'), bDoor = el('button', null, 'Door to Vault I'), bScraps = el('button'), bList = el('button', null, 'Room list');
   bGift.hidden = window.__psGalleryGift === false;
+  const bCollection=el('button',null,'My collection  0/6');bCollection.id='gCollection';bCollection.type='button';
   bScraps.id = 'gScraps';
-  hud.append(bGift, bDoor, bScraps, bList); hud.hidden = true; document.body.appendChild(hud);
+  hud.append(bGift, bDoor, bScraps, bList, bCollection); hud.hidden = true; document.body.appendChild(hud);
   const overlay = el('div'); overlay.id = 'gOverlay'; overlay.hidden = true; document.body.appendChild(overlay);
   let lastFocus = null, onClose = null;
   const close = () => { overlay.hidden = true; overlay.textContent = ''; const f = onClose; onClose = null; if (f) f(); if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {} lastFocus = null; };
@@ -666,6 +668,7 @@ export function buildGallery(ctx) {
   bDoor.addEventListener('click', () => act('gdoor', doorHit));
   bScraps.addEventListener('click', () => { if (st.gridSolved && !st.done) act('gclock', clockParts[0]); else if (st.done) endCard(); else openScrapsCard(); });
   bList.addEventListener('click', openList);
+  bCollection.addEventListener('click',()=>discoveries.collection());
 
   /* ---------- what tapping things does ---------- */
   let onChair = false;
@@ -730,7 +733,7 @@ export function buildGallery(ctx) {
   }
 
   /* ---------- per frame ---------- */
-  const discoveries=buildGalleryDiscoveries({ctx,mats,tap,kettle,kettleHit,clock,radioVisual,frameHit:frames[2],stoveVisual,recoverPaper:()=>{if(!st.found.includes('kettle')){foundScrap('kettle');return false;}return true;}});
+  const discoveries=buildGalleryDiscoveries({ctx,mats,tap,kettle,kettleHit,clock,radioVisual,frameHit:frames[2],stoveVisual,onCollectionChange:n=>{bCollection.textContent='My collection  '+n+'/6';bCollection.setAttribute('aria-label','My collection, '+n+' of 6 keepsakes');},collectionExtras:()=>{const items=heldPuzzlePacks(act=>ctx.openReward(act));if(st.done)items.push({title:'The Keeper’s bookmark',description:'Your keepsake from the Gallery path.',open:endCard});items.push({title:'The Rock’s bookplate',description:'Examine The Rock to earn or revisit it.',open:()=>act('grock',stoneHit)});return items;},recoverPaper:()=>{if(!st.found.includes('kettle')){foundScrap('kettle');return false;}return true;}});
   let hintAt = 0;
   function tick(dt, t) {
     passage.tick();
