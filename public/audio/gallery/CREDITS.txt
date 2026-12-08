@@ -5,3 +5,15 @@ License: Mixkit Sound Effects Free License — https://mixkit.co/license/#sfxFre
 Used in the PuzzleSecret Gallery game as the exact original WAV.
 The recording is downloaded and verified during the build, and is not included
 in this public source repository or offered as a standalone stock download.
+
+Radio: "In Your Arms" — Kevin MacLeod (incompetech.com), ISRC USUAN1500042.
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500042
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+Original MP3 unmodified. Playback uses high/low-pass receiver filtering and spatial volume/pan.
+A modern recording in a 1940s big-band style, not an archival 1940s master.
+
+Clock: "Grandfather clock, ticking" #1567 — Joseph SARDIN / BigSoundBank.com.
+Source: https://bigsoundbank.com/grandfather-clock-ticking-s1567.html
+License: CC0 1.0 — https://bigsoundbank.com/licenses.html
+Tick and tock excerpts trimmed, faded and level adjusted to follow the modeled pendulum.

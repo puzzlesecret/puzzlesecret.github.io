@@ -1,80 +1,33 @@
-// An original short swing-style instrumental, synthesized locally. No recordings.
-export function createGalleryRadio(ctx, destination) {
-    const bus = ctx.createGain();
-    bus.gain.value = 0;
-    bus.connect(destination);
-    const voices = new Map();
-    let on = false, next = 0, beat = 0, disposed = false, events = 0;
-    const beatLength = 60 / 108;
-    const chords = [[146.832, 184.997, 220, 246.942], [123.471, 146.832, 184.997, 220], [164.814, 195.998, 246.942, 293.665], [110, 138.591, 164.814, 195.998]];
-    const tune = [369.994, 440, 493.883, 587.33, 554.365, 493.883, 440, 369.994, 329.628, 369.994, 440, 554.365, 493.883, 440, 369.994, 329.628];
-    const real=new Float32Array(9),imag=new Float32Array([0,1,.12,.38,.08,.16,.04,.07,.02]);
-    const reed=ctx.createPeriodicWave(real,imag);
-    const brushBuffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.09),ctx.sampleRate);
-    const brushData=brushBuffer.getChannelData(0);let seed=4827;
-    for(let i=0;i<brushData.length;i++){seed=(seed*16807)%2147483647;brushData[i]=(seed/2147483647*2-1)*(1-i/brushData.length);}
-    function note(hz, time, length, volume, type = 'triangle') {
-        const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-        if(type==='reed')o.setPeriodicWave(reed);else o.type = type;
-        o.frequency.value = hz;
-        if(type==='reed'){const curve=new Float32Array(24);for(let i=0;i<curve.length;i++)curve[i]=Math.sin(i/(curve.length-1)*length*5*Math.PI*2)*5;o.detune.setValueCurveAtTime(curve,time,length);}
-        f.type = 'lowpass';
-        f.frequency.value = type === 'sine' ? 600 : type==='reed'?2300:1500;
-        f.Q.value = .5;
-        g.gain.setValueAtTime(0, time);
-        g.gain.linearRampToValueAtTime(volume, time + .014);
-        g.gain.exponentialRampToValueAtTime(.0001, time + length);
-        o.connect(f);
-        f.connect(g);
-        g.connect(bus);
-        voices.set(o, [f, g]);
-        events++;
-        o.onended = () => { voices.delete(o); o.disconnect(); f.disconnect(); g.disconnect(); };
-        o.start(time);
-        o.stop(time + length + .03);
-    }
-    function brush(time){
-        const s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();s.buffer=brushBuffer;f.type='highpass';f.frequency.value=1100;g.gain.value=.022;
-        s.connect(f);f.connect(g);g.connect(bus);voices.set(s,[f,g]);events++;s.onended=()=>{voices.delete(s);s.disconnect();f.disconnect();g.disconnect();};s.start(time);s.stop(time+.1);
-    }
-    function setOn(value) { if (disposed || on === !!value)
-        return; on = !!value; if (on) {
-        next = ctx.currentTime + .03;
-        beat = 0;
-    } bus.gain.setTargetAtTime(on ? .65 : 0, ctx.currentTime, .18); }
-    function update(position, yaw, depth, time = ctx.currentTime) {
-        if (disposed)
-            return;
-        const dx = -2.75 - position.x, dz = 5.4 - position.z, d = Math.hypot(dx, dz);
-        const volume = (on ? .65 : 0) * (1 - .985 * depth) / (1 + (d / 3.4) ** 2);
-        bus.gain.setTargetAtTime(volume, time, .2);
-        if (!on)
-            return;
-        if (next < time - .3)
-            next = time + .03;
-        let budget = 0;
-        while (next < time + .18 && budget++ < 2) {
-            const chord = chords[Math.floor(beat / 4) % 4], t = next;
-            note(chord[beat % 2 ? 2 : 0] / 2, t, .38, .085, 'sine');
-            brush(t+(beat%2?.02:0));
-            if (beat % 2 === 1)
-                for (const f of chord)
-                    note(f, t + .04, .17, .018);
-            const n = tune[beat % tune.length];
-            note(n, t, .22, .043,'reed');
-            note(tune[(beat + 3) % tune.length], t + beatLength * .64, .14, .025,'reed');
-            beat++;
-            next += beatLength;
-        }
-    }
-    function dispose() { disposed = true; on = false; for (const [v, chain] of voices) {
-        v.onended = null;
-        try {
-            v.stop();
-        }
-        catch { }
-        v.disconnect();
-        chain.forEach(n => n.disconnect());
-    } voices.clear(); bus.disconnect(); }
-    return { setOn, update, dispose, inspect: () => ({ on, voices: voices.size, events, disposed }) };
+import {loadGalleryRecording} from './gallery-recorded-audio.js';
+import {GALLERY_HALL} from './gallery-hall.js';
+export const RADIO_TRACK=Object.freeze({path:'/audio/gallery/in-your-arms-v1.mp3',title:'In Your Arms',artist:'Kevin MacLeod',source:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500042',license:'https://creativecommons.org/licenses/by/4.0/'});
+export function createGalleryRadio(ctx,destination,{fetchAudio}={}){
+ const bus=ctx.createGain(),low=ctx.createBiquadFilter(),high=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();
+ // A warm receiver bandwidth; the original full performance stays intact.
+ high.type='highpass';high.frequency.value=150;high.Q.value=.5;
+ low.type='lowpass';low.frequency.value=4200;low.Q.value=.5;
+ bus.gain.value=0;high.connect(low);low.connect(bus);bus.connect(pan);pan.connect(destination);
+ let on=false,disposed=false,source=null,recording=null,events=0,listener=null,lastMix=null;
+ const state=()=>({on,disposed,voices:source?1:0,events,status:recording?.status||'idle',playing:!!source,audible:!!source&&(!ctx.state||ctx.state==='running'),track:RADIO_TRACK.title,mix:lastMix});
+ const notify=()=>{if(!disposed)listener?.(state());};
+ ctx.addEventListener?.('statechange',notify);
+ function stop(){if(!source)return;const old=source;source=null;old.onended=null;try{old.stop();}catch{}old.disconnect();}
+ function setOn(value,onChange){
+  if(disposed)return;if(onChange)listener=onChange;
+  on=!!value;if(!on){stop();bus.gain.setTargetAtTime(0,ctx.currentTime,.025);notify();return;}
+  if(!recording){recording=loadGalleryRecording(ctx,RADIO_TRACK.path,{fetchAudio});recording.ready.then(()=>{if(!disposed)notify();});}
+  notify();
+ }
+ function update(position,yaw=0,depth=0,time=ctx.currentTime){
+  if(disposed)return;
+  const dx=GALLERY_HALL.radioX-position.x,dz=GALLERY_HALL.propZ-position.z,d=Math.hypot(dx,dz);
+  lastMix={gain:(on?.28:0)*(1-.985*Math.max(0,Math.min(1,depth)))/(1+(d/3.4)**2),pan:d<.01?0:Math.max(-.8,Math.min(.8,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d))};
+  bus.gain.setTargetAtTime(lastMix.gain,time,.2);if(pan.pan)pan.pan.setTargetAtTime(lastMix.pan,time,.2);
+  if(!on||source||recording?.status!=='ready'||(ctx.state&&ctx.state!=='running'))return;
+  const voice=ctx.createBufferSource();voice.buffer=recording.buffer;voice.loop=true;voice.connect(high);source=voice;
+  voice.onended=()=>{voice.disconnect();if(source===voice){source=null;notify();}};
+  try{voice.start(time);events++;notify();}catch{voice.onended=null;voice.disconnect();source=null;recording={status:'failed'};notify();}
+ }
+ function dispose(){if(disposed)return;disposed=true;on=false;ctx.removeEventListener?.('statechange',notify);listener=null;stop();for(const n of [high,low,bus,pan])n.disconnect();}
+ return {setOn,update,dispose,inspect:state};
 }
