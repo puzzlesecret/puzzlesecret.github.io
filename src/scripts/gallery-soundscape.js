@@ -2,7 +2,7 @@ import { createEntranceWind } from './gallery-entrance-wind.js';
 import { createGalleryClockSound } from './gallery-clock-sound.js';
 import { createCellarAmbience } from './gallery-cellar-sound.js';
 import { createGalleryRadio } from './gallery-radio.js';
-// Quiet cabin ambience, generated locally. No samples, requests or timers.
+// Cabin ambience, with licensed recorded clock escapement and station music.
 // Source positions match the modeled stove, east window and north vault door.
 export const GALLERY_SOUND_SOURCES = Object.freeze({
   stove: Object.freeze({ x: 3.15, z: 2.65, reach: 2.0 }),
@@ -162,5 +162,5 @@ export function createGallerySoundscape(ctx, destination, { random = Math.random
     for (const n of nodes) n.disconnect();
     nodes.clear(); sources.clear();
   }
-  return { update, dispose, playEntranceWind:entranceWind.play, stopEntranceWind:entranceWind.stop, setRadio:radio.setOn, inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect(),clock:hallClock.inspect(),entranceWind:entranceWind.inspect() }) };
+  return { update, dispose, playEntranceWind:entranceWind.play, stopEntranceWind:entranceWind.stop, setRadio:radio.setOn, pauseClock:()=>hallClock.pause(), inspect: () => ({ disposed, nodes: nodes.size, sources: sources.size, events, mix: lastMix, nextWolf, cellar: cellar.inspect(),radio:radio.inspect(),clock:hallClock.inspect(),entranceWind:entranceWind.inspect() }) };
 }

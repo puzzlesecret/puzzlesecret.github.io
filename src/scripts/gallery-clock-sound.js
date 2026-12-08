@@ -1,4 +1,5 @@
 import { GALLERY_HALL } from './gallery-hall.js';
+import { loadGalleryRecording } from './gallery-recorded-audio.js';
 
 // One second per half swing. Both the model and escapement use this phase.
 export const clockPendulumAngle = seconds => .07 * Math.cos(Math.PI * seconds);
@@ -14,26 +15,29 @@ export function clockSpatialMix(position, yaw=0, depth=0, source={x:GALLERY_HALL
     pan:d<.01?0:Math.max(-.8,Math.min(.8,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d))};
 }
 
-export function createGalleryClockSound(ctx, destination) {
-  const nodes=new Set(),sources=new Set();
+export function createGalleryClockSound(ctx, destination, {fetchAudio}={}) {
+  const nodes=new Set(),sources=new Set(),cleanups=new Map();
   const own=n=>(nodes.add(n),n);
   const level=own(ctx.createGain());level.gain.value=0;
   const pan=own(ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain());
   level.connect(pan);pan.connect(destination);
   let disposed=false,lastBeat=-Infinity,lastQuarter=null,greetingAt=null,greeted=false;
   let ticks=0,chimes=0,lastMix=null,lastNotes=[];
-  // Short filtered mechanical impulses, distinct from the longer bell voices.
-  const click=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.055),ctx.sampleRate);
-  const data=click.getChannelData(0);let seed=941;
-  for(let i=0;i<data.length;i++){seed=(seed*16807)%2147483647;data[i]=(seed/1073741823.5-1)*Math.exp(-i/(ctx.sampleRate*.007));}
+  // Real alternating escapement recordings, cut at their attacks and retaining
+  // their wooden/mechanical decay. They are scheduled by the visual phase,
+  // rather than looping an unrelated recording that can drift from the model.
+  const recordings=['tick','tock'].map(name=>loadGalleryRecording(ctx,`/audio/gallery/clock-${name}-v1.wav`,{fetchAudio}));
   function finite(source,chain,start,duration) {
-    sources.add(source);source.onended=()=>{sources.delete(source);for(const n of [source,...chain]){n.disconnect();nodes.delete(n);}};
+    sources.add(source);const cleanup=()=>{sources.delete(source);cleanups.delete(source);for(const n of [source,...chain]){n.disconnect();nodes.delete(n);}};
+    cleanups.set(source,cleanup);source.onended=cleanup;
     source.start(start);source.stop(start+duration);
   }
   function tick(start,beat) {
-    const s=own(ctx.createBufferSource()),f=own(ctx.createBiquadFilter()),g=own(ctx.createGain());
-    s.buffer=click;f.type='bandpass';f.frequency.value=beat%2?1250:1850;f.Q.value=1.2;g.gain.value=.24;
-    s.connect(f);f.connect(g);g.connect(level);finite(s,[f,g],start,.06);ticks++;
+    const recording=recordings[((beat%2)+2)%2];
+    if(recording.status!=='ready'||!recording.buffer)return;
+    const s=own(ctx.createBufferSource()),g=own(ctx.createGain());
+    s.buffer=recording.buffer;g.gain.value=.065;
+    s.connect(g);g.connect(level);finite(s,[g],start,s.buffer.duration);ticks++;
   }
   function bell(start,frequency,strike=false) {
     // Inharmonic, independently decaying partials give a struck metal rod body.
@@ -52,13 +56,14 @@ export function createGalleryClockSound(ctx, destination) {
   }
   function update(position,yaw=0,depth=0,time=ctx.currentTime,phase=time,wallTime=Date.now(),source) {
     if(disposed)return;
+    if(ctx.state&&ctx.state!=='running'){pause();return;}
     lastMix=clockSpatialMix(position,yaw,depth,source);
     level.gain.setTargetAtTime(lastMix.gain,time,.18);
     if(pan.pan)pan.pan.setTargetAtTime(lastMix.pan,time,.18);
-    // Schedule ahead when possible, or one latest crossed beat on a slow frame.
-    // Never replay a backlog after a stall or a suspended tab.
+    // Every integer is a pendulum endpoint. Schedule up to 150ms ahead;
+    // skip a missed endpoint instead of sounding an off-phase late tick.
     const beat=Math.floor(phase+.15);
-    if(beat>lastBeat){tick(time+Math.max(.005,beat-phase),beat);lastBeat=beat;}
+    if(beat>lastBeat){if(beat-phase>=-.02)tick(time+Math.max(.002,beat-phase),beat);lastBeat=beat;}
     const quarter=Math.floor(wallTime/900000);
     const boundary=lastQuarter!==null&&quarter!==lastQuarter&&wallTime%900000<1500;
     lastQuarter=quarter;
@@ -74,6 +79,7 @@ export function createGalleryClockSound(ctx, destination) {
       if(greetingAt!==null&&time>=greetingAt&&wallTime%900000<894000){chime(time+.02,1);greeted=true;}
     }
   }
-  function dispose(){if(disposed)return;disposed=true;for(const s of sources){s.onended=null;try{s.stop();}catch{}}for(const n of nodes)n.disconnect();nodes.clear();sources.clear();}
-  return {update,dispose,inspect:()=>({disposed,nodes:nodes.size,sources:sources.size,ticks,chimes,lastBeat,lastNotes,mix:lastMix,greeted})};
+  function pause(){for(const s of [...sources]){s.onended=null;try{s.stop();}catch{}cleanups.get(s)?.();}lastBeat=-Infinity;greetingAt=null;}
+  function dispose(){if(disposed)return;disposed=true;pause();for(const n of nodes)n.disconnect();nodes.clear();sources.clear();}
+  return {update,pause,dispose,inspect:()=>({disposed,nodes:nodes.size,sources:sources.size,ticks,chimes,lastBeat,lastNotes,mix:lastMix,greeted,recordings:recordings.map(r=>r.status)})};
 }

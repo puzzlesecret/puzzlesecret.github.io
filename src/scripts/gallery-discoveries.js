@@ -1,3 +1,4 @@
+import {RADIO_TRACK} from './gallery-radio.js';
 import {readDiscoveryState,persistDiscoveryState,storeCardMarkers,CARD_KEY_PREFIX} from './gallery-collection-state.js';
 const STORE = 'ps_gallery_discoveries_v1';
 import { GALLERY_HALL as HALL } from './gallery-hall.js';
@@ -213,7 +214,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     const style = document.createElement('style');
     style.textContent = `
     #gDiscovery{margin:auto;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;border:1px solid #806644;border-radius:8px;padding:24px;background:#e9ddc3;color:#30291e;box-shadow:0 18px 65px #0009;font:18px/1.5 Georgia,serif}
-    #gDiscovery::backdrop{background:#17181188}#gDiscovery h2{font:normal 29px/1.15 Georgia,serif;margin:0 0 14px}#gDiscovery p{margin:10px 0}#gDiscovery button,#gDiscovery a{font:inherit;color:inherit;border:1px solid #8a7351;background:#f6ecd8;border-radius:4px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}#gDiscovery button:disabled{opacity:.55;cursor:default}#gDiscovery :focus-visible{outline:3px solid #365d55;outline-offset:3px}#gDiscovery .gd-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}#gDiscovery .gd-status{font-style:italic;color:#445e50;min-height:1.5em}#gDiscovery .gd-art{width:100%;height:auto;display:block;border:1px solid #ac9874;margin:12px 0}#gDiscovery .gd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#d1d9c7;padding:8px;margin:12px 0}#gDiscovery .gd-grid button{padding:8px 0;background:#f3ecd8}#gDiscovery .gd-grid button[aria-pressed=true]{background:#4d6b61;color:#fff}#gDiscovery input[type=range]{width:100%;accent-color:#45645c;min-height:44px}#gDiscovery output{font-size:34px;display:block;text-align:center}#gDiscovery .gd-small{font-size:15px;color:#63563e}#gDiscovery .gd-note{background:#f8edcf;border:1px solid #b8a47a;padding:14px}#gDiscovery .gd-collection{display:grid;grid-template-columns:1fr 1fr;gap:12px}#gDiscovery .gd-collection button{padding:4px}#gDiscovery svg{max-width:100%;height:auto}#gDiscovery .gd-close{margin-left:auto}
+    #gDiscovery::backdrop{background:#17181188}#gDiscovery h2{font:normal 29px/1.15 Georgia,serif;margin:0 0 14px}#gDiscovery p{margin:10px 0}#gDiscovery button,#gDiscovery a{font:inherit;color:inherit;border:1px solid #8a7351;background:#f6ecd8;border-radius:4px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}#gDiscovery button:disabled{opacity:.55;cursor:default}#gDiscovery :focus-visible{outline:3px solid #365d55;outline-offset:3px}#gDiscovery .gd-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}#gDiscovery .gd-status{font-style:italic;color:#445e50;min-height:1.5em}#gDiscovery .gd-art{width:100%;height:auto;display:block;border:1px solid #ac9874;margin:12px 0}#gDiscovery .gd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#d1d9c7;padding:8px;margin:12px 0}#gDiscovery .gd-grid button{padding:8px 0;background:#f3ecd8}#gDiscovery .gd-grid button[aria-pressed=true]{background:#4d6b61;color:#fff}#gDiscovery input[type=range]{width:100%;accent-color:#45645c;min-height:44px}#gDiscovery output{font-size:34px;display:block;text-align:center}#gDiscovery .gd-small{font-size:15px;color:#63563e}#gDiscovery .gd-note{background:#f8edcf;border:1px solid #b8a47a;padding:14px}#gDiscovery .gd-music-credit{color:inherit}#gDiscovery .gd-music-credit a{border:0;background:none;padding:0;min-height:0;text-decoration:underline}#gDiscovery .gd-collection{display:grid;grid-template-columns:1fr 1fr;gap:12px}#gDiscovery .gd-collection button{padding:4px}#gDiscovery svg{max-width:100%;height:auto}#gDiscovery .gd-close{margin-left:auto}
     @media(max-width:480px){#gDiscovery{padding:18px;font-size:17px}#gDiscovery h2{font-size:26px}}
   `;
     document.head.append(style);
@@ -260,7 +261,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         row.append(button(text, fn)); const x = button('Back to the room', close); x.className = 'gd-close'; row.append(x); dialog.append(row); row.querySelector('button')?.focus({ preventScroll: true }); return row; }
     function picture(svg) { const n = el('div', null, 'gd-art'); n.innerHTML = svg; dialog.append(n); return n; }
     function award(id) { const fresh=!earned.has(id);earned.add(id);save();if(fresh){pendingReveal.add(id);ctx.showCaption('New keepsake: '+TITLES[id]+'.',5500);onCollectionChange?.(earned.size);}return fresh; }
-    const NOTES = { steam: 'A ship is engraved in the glass. A small clock is scratched beside it. The glass hid the drawing until the steam reached it.', clock: 'There is a note on the back of the case. Its writing runs the other way. A hand mirror rests by the chart.', mirror: NOTE, frame: COURSE, chart: 'A programme slip in the table reads: Evening programme · Dial 740.', radio: 'A short original dance-band-style tune fills the receiver. Your station is marked; you can stop or replay it whenever you like.' };
+    const NOTES = { steam: 'A ship is engraved in the glass. A small clock is scratched beside it. The glass hid the drawing until the steam reached it.', clock: 'There is a note on the back of the case. Its writing runs the other way. A hand mirror rests by the chart.', mirror: NOTE, frame: COURSE, chart: 'A programme slip in the table reads: Evening programme · Dial 740.', radio: 'A slow 1940s-style big-band performance fills the receiver. Your station is marked; you can stop or replay it whenever you like.' };
     const collectorCabinet=buildCollectorCabinet({getEarned:()=>[...earned],mergeEarned:ids=>{let count=0;for(const id of ids)if(IDS.includes(id)&&!earned.has(id)){earned.add(id);count++;}const saved=save();return {count,saved};},openCard:prize,explore:id=>open(id),close,shell,dialog,getStorageStatus:()=>storageOK,getExtras:collectionExtras,onChange:onCollectionChange});
     async function download(id,status,control){if(!earned.has(id))return;control.disabled=true;try{const format=await downloadKeepsake(id);if(status.isConnected)status.textContent=format==='PNG'?'Your keepsake image is ready.':'Saved as a vector image for this browser.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(control.isConnected)control.disabled=false;}}
     function prize(id) {
@@ -276,7 +277,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
       if(id!=='radio')journey.append(button('Look at the discovery in the room',()=>viewReveal(id)));
       if(id==='chart')journey.append(button('Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}));
       if(NEXT[id])journey.append(button('Follow the clue',()=>{close();open(NEXT[id]);}));
-      if(id==='radio')journey.append(button(radioOn?'Stop music':'Play the station',()=>{setRadio(!radioOn);prize(id);}));
+      if(id==='radio'){musicCredit(copy);journey.append(button(radioOn?'Stop music':'Play the station',()=>{setRadio(!radioOn);prize(id);}));}
       if(earned.size===6)row.append(button('View the Gallery seal',collectorCabinet.completion));
       journey.append(button('Back to the room',close));copy.append(row,journey);layout.append(art,copy);dialog.append(layout);dialog.querySelector('h2').focus({preventScroll:true});dialog.scrollTop=0;
     }
@@ -289,7 +290,19 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         b.setAttribute('aria-description', earned.has(id) ? 'Prize card already found' : 'Not yet found');
         list.append(b);
     } dialog.append(list); actions([['My prize cards', collection]]); }
-    function setRadio(on) { radioOn = !!on; ctx.playGalleryRadio(radioOn); }
+    let radioState={status:'idle',playing:false};
+    const radioMessage=()=>!radioOn?'The receiver is quiet.':radioState.status==='failed'?'The station could not load. Reload the room to try again.':radioState.status==='loading'?'Tuning in… loading the programme.':radioState.audible?'Now playing: In Your Arms — Kevin MacLeod.':radioState.playing?'The programme is paused while sound is off.':'The programme is ready. Enable sound to listen.';
+    function musicCredit(parent=dialog){
+      const p=el('p',null,'gd-small gd-music-credit');
+      const title=el('a',RADIO_TRACK.title);title.href=RADIO_TRACK.source;
+      const license=el('a','CC BY 4.0');license.href=RADIO_TRACK.license;
+      p.append(title,' — Kevin MacLeod (incompetech.com). ',license,'. Modern 1940s-style big band, played through radio filtering.');parent.append(p);
+      const status=el('p',radioMessage(),'gd-status');status.dataset.radioStatus='';status.setAttribute('role','status');parent.append(status);
+    }
+    function setRadio(on) {
+      radioOn=!!on;
+      ctx.playGalleryRadio(radioOn,state=>{radioState=state;const status=dialog.querySelector('[data-radio-status]');if(status)status.textContent=radioMessage();});
+    }
     function render(id) {
         current = id;
         if (id === 'steam') {
@@ -381,6 +394,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         }
         if (id === 'radio') {
             shell('The evening programme');
+            musicCredit();
             para(earned.has('chart') ? 'The programme slip says: Dial 740.' : 'The radio has a numbered dial. There may be a programme setting in the chart table.', 'gd-note');
             const label = el('label', 'Radio station dial');
             label.htmlFor = 'gdDial';
@@ -397,7 +411,7 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
             range.addEventListener('input', () => { dial = Number(range.value); output.textContent = String(dial); save(); if (radioOn && dial !== 740)
                 {setRadio(false);status.textContent='The receiver is quiet. Tune the programme setting to hear it again.';} });
             dialog.append(range, output);
-            const status = para(radioOn ? 'The station is playing.' : 'The receiver is quiet.', 'gd-status');
+            const status = para('', 'gd-status');
             status.setAttribute('role', 'status');
             actions([['Tune the station', () => { if (dial === 740) {
                         setRadio(true);

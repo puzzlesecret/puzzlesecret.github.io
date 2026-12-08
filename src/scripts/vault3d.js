@@ -1,3 +1,4 @@
+import {preloadGalleryRecording} from './gallery-recorded-audio.js';
 // THE 3D VAULT CRAWL — loaded on demand by vault.astro ONLY when the visitor chooses the 3D
 // mode (the default is the painted vault, public/js/painted-vault.js). Split out of the page
 // on 2026-09-02 so the painted path never downloads three.js. Nothing inside changed.
@@ -131,6 +132,7 @@ const FROM_DOOR = qs.get('from') === 'door';
    inside a book (or any true book word) turns this browser into an ordinary visitor and walks it in. */
 const GALLERY = window.__psGallery === true;
 if (GALLERY) preloadEntranceFoley();
+if (GALLERY) for(const sound of ['clock-tick-v1.wav','clock-tock-v1.wav'])preloadGalleryRecording('/audio/gallery/'+sound);
 function paintedDestination() {
   const query=new URLSearchParams(location.search);
   query.set('mode','painted');
@@ -2130,7 +2132,7 @@ function playThud() { // locked door
 function setMuted(m) {
   muted = m;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (m) {stopVoice();stopEntranceWind();}
+  if (m) {stopVoice();stopEntranceWind();galleryAudio?.pauseClock();}
   if (master && actx) master.gain.setTargetAtTime(m ? 0 : 0.9, actx.currentTime, 0.03);
   if (actx) { (m || document.hidden ? actx.suspend() : actx.resume()).catch(() => {}); }
   const muteButton = document.getElementById('muteBtn');
@@ -2250,6 +2252,7 @@ function afterVoice(fn, minMs = 0) {
 }
 function silenceAll() {
   stopEntranceWind();
+  galleryAudio?.pauseClock();
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   stopVoice();
   try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}
@@ -4596,7 +4599,7 @@ if (GALLERY) {
     visitors: { globe, table: visitorsTable }, openVisitorsBook, openGlobeView,
     goThen, moveTo, showCaption, playCreak, playThud, playUnlock, stopVoice, burstConfetti, openReward, openWordbox, psEvent, activate,
     playEntranceWind,stopEntranceWind,
-    playGalleryRadio:(on)=>{initAudio();startAmbient();galleryAudio?.setRadio(on);},
+    playGalleryRadio:(on,onChange)=>{initAudio();startAmbient();galleryAudio?.setRadio(on,onChange);},
     cancelGalleryWalk:()=>{player.target.copy(player.pos);pendingAction=null;hallWaypoints=[];}, confirmExit:()=>window.__psConfirmGalleryExit(),
     placeInGallery:(x,z)=>{hallWaypoints=[];pendingAction=null;player.pos.set(x,0,z);clampPos(player.pos);player.target.copy(player.pos);},
     setView: (y, p) => { yaw = y; pitch = p; }, getView: () => [yaw, pitch], setEye: (h) => { eyeTarget = h; },
