@@ -103,6 +103,7 @@ import webPuzzles from '../data/web_puzzles.json';
             <!-- 81 Cell elements dynamically built -->
           </div>
 
+          <p id="boardFeedback" role="status" aria-live="polite" aria-atomic="true"></p>
           <p class="tap-hint" id="tapHint" hidden>Tap a square, then tap a number. Long-press a number for pencil marks.</p>
           <!-- Key Puzzle Banner (shows if active puzzle is a Secret Key puzzle) -->
           <div class="key-banner" id="keyBanner" hidden>
@@ -325,6 +326,7 @@ import webPuzzles from '../data/web_puzzles.json';
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire, { once: true }); else fire();
       } catch (e) {}
       renderCount = 0;
+      checkedErrors.clear();checkedGrid=null;const feedback=document.getElementById('boardFeedback');if(feedback)feedback.textContent='';
       history = [];
       gridState = Array(81).fill(0);
       givensMask = Array(81).fill(false);
@@ -363,10 +365,12 @@ import webPuzzles from '../data/web_puzzles.json';
 
     // Render the board visually
     let renderCount = 0;
+    let checkedErrors = new Map(), checkedGrid = null;
     function renderBoard() {
       if (renderCount++ > 0) persist();     // every change after the initial draw is saved
       const puz = PUZZLES.find((p) => p.id === currentId);
       const cells = gridEl.querySelectorAll('.cell');
+      if(checkedGrid !== null && checkedGrid !== gridState.join('')) { checkedGrid = null; const feedback=document.getElementById('boardFeedback'); if(feedback)feedback.textContent='Entries changed. Check the grid again when ready.'; }
 
       if(selectedCell < 0)gridEl.removeAttribute('aria-activedescendant');
       const selVal = selectedCell >= 0 ? gridState[selectedCell] : 0;
@@ -377,7 +381,10 @@ import webPuzzles from '../data/web_puzzles.json';
         cell.className = 'cell';
         const r = Math.floor(i / 9);
         const c = i % 9;
-        cell.setAttribute('aria-label', 'Row '+(r+1)+' column '+(c+1)+', '+(givensMask[i]?'given ':'')+(gridState[i]||'empty')+(pencilMarks[i].size?', notes '+Array.from(pencilMarks[i]).sort().join(' '):''));
+        if(checkedErrors.has(i) && checkedErrors.get(i) !== gridState[i])checkedErrors.delete(i);
+        const incorrect=!!(puz && !givensMask[i] && gridState[i] > 0 && gridState[i] !== Number(puz.solution[i]) && (showMistakes || checkedErrors.has(i)));
+        cell.setAttribute('aria-invalid',String(incorrect));
+        cell.setAttribute('aria-label', 'Row '+(r+1)+' column '+(c+1)+', '+(givensMask[i]?'given ':'')+(gridState[i]||'empty')+(pencilMarks[i].size?', notes '+Array.from(pencilMarks[i]).sort().join(' '):'')+(incorrect?', incorrect entry':''));
         cell.setAttribute('aria-selected',String(i===selectedCell));
         if(i===selectedCell)gridEl.setAttribute('aria-activedescendant',cell.id);
         if (c % 3 === 2 && c < 8) cell.classList.add('border-right');
@@ -415,7 +422,7 @@ import webPuzzles from '../data/web_puzzles.json';
         }
         // Mistakes show as you go ONLY if the solver asked for it (off by default: an instant red
         // would turn solving into guessing). On = your entry disagrees with the answer.
-        if (showMistakes && puz && !givensMask[i] && gridState[i] > 0 && gridState[i] !== parseInt(puz.solution[i], 10)) cell.classList.add('error');
+        if (incorrect) cell.classList.add('error');
       });
     }
     // "Show mistakes" is a choice, remembered per device; off unless switched on
@@ -518,27 +525,11 @@ import webPuzzles from '../data/web_puzzles.json';
 
     function checkErrors() {
       const puz = PUZZLES.find((p) => p.id === currentId);
-      const cells = gridEl.querySelectorAll('.cell');
-      let errorFound = false;
-
-      cells.forEach((cell, i) => {
-        if (!givensMask[i] && gridState[i] > 0) {
-          const correct = parseInt(puz.solution[i], 10);
-          if (gridState[i] !== correct) {
-            cell.classList.add('error');
-            errorFound = true;
-          }
-        }
-      });
-
-      if (!errorFound) {
-        const b = document.getElementById('checkBtn');
-        if (b && !b.dataset.nudging) {
-          clearTimeout(b._t); b.textContent = 'No errors so far ✓';
-          b._t = setTimeout(() => { b.textContent = 'Check Errors'; }, 1600);
-        }
-        return;
-      }
+      checkedErrors.clear();
+      gridState.forEach((value,i)=>{if(!givensMask[i] && value > 0 && value !== Number(puz.solution[i]))checkedErrors.set(i,value);});
+      checkedGrid=gridState.join('');renderBoard();
+      const wrong=checkedErrors.size, feedback=document.getElementById('boardFeedback');
+      if(feedback)feedback.textContent=wrong?wrong+(wrong===1?' square does':' squares do')+' not match the answer. Incorrect entries are marked.':'No mistakes so far.';
     }
 
     function resetBoard() {
@@ -693,6 +684,7 @@ import webPuzzles from '../data/web_puzzles.json';
 
     // Keyboard Hotkeys
     window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || document.querySelector('dialog[open]') || e.target?.isContentEditable || e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       if (pickerModal && !pickerModal.hidden) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;      // browser shortcuts and held keys are not moves
       const vic = document.getElementById('vicModal'), nud = document.getElementById('nudgeModal');

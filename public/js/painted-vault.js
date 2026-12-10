@@ -103,7 +103,7 @@
       hots: [
         { id: 'chestR', x: 72, y: 62, w: 15, h: 18, label: 'The Grand Vault — claim it all', act: 'reward', arg: 'III' },
         { id: 'chestL', x: 36, y: 65, w: 15, h: 18, label: 'A locked chest — listen to it', act: 'game', arg: 'lock' },
-        { id: 'seals', x: 59, y: 32, w: 32, h: 16, label: 'Four seals — the hunt continues', act: 'say', arg: 'seals' },
+        { id: 'seals', x: 59, y: 32, w: 32, h: 16, label: 'Four seals — planned future books', act: 'say', arg: 'seals' },
         { id: 'ledgers', x: 44, y: 49, w: 10, h: 8, label: 'Ledgers on a pedestal', act: 'say', arg: 'ledgers' },
         { id: 'smallchest', x: 64, y: 47, w: 9, h: 9, label: 'A small chest, open', act: 'say', arg: 'smallchest' },
         { id: 'cryptex3', x: 68, y: 80, w: 10, h: 7, label: 'A fallen cryptex', act: 'say', arg: 'cryptex3' },
@@ -123,7 +123,7 @@
       hots: [
         { id: 'tome', x: 50, y: 57, w: 11, h: 11, label: 'The master reward', act: 'reward', arg: 'IV' },
         { id: 'lamp', x: 50, y: 33, w: 8, h: 16, label: 'The lamp, lit', act: 'say', arg: 'lamp' },
-        { id: 'plaque', x: 19, y: 41, w: 17, h: 40, label: "The Keeper's register", act: 'register' },
+        { id: 'plaque', x: 19, y: 41, w: 17, h: 40, label: "The Sanctum wall", act: 'register' },
         { id: 'parch', x: 81, y: 40, w: 15, h: 42, label: "The Keeper's three letters", act: 'letters' },
         { id: 'easel', x: 33, y: 63, w: 20, h: 38, label: 'Something half-covered on an easel', act: 'say', arg: 'chart' },
         { id: 'stair4', x: 65, y: 55, w: 12, h: 34, label: 'The stair, back up', act: 'stair' },
@@ -135,7 +135,7 @@
   const DOOR_FOR_ACT = { I: 'first', II: 'door2', III: 'door3', IV: 'fourth' };
   const REWARD_KEY = 'ps_rewards_v1';
   function rewardsHeld(){const r=store.get(REWARD_KEY,{})||{};if(window.__psVisitAccess)r[window.__psVisitAccess.act]=window.__psVisitAccess.rewardUrl;return r;}
-  function holdReward(act,url){if(!url)return;const r=rewardsHeld();r[act]=url;store.set(REWARD_KEY,r);if(['I','II','III','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(e){}}}
+  function holdReward(act,url){if(!url)return;const r=rewardsHeld();r[act]=url;store.set(REWARD_KEY,r);if(['I','II','III','IV','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(e){}}}
 
   // The Keeper's spoken lines (recorded) — same map the 3D crawl uses. Captions ship in page
   // source, so none of them may ever contain an answer word.
@@ -177,7 +177,7 @@
     cryptex: 'A cryptex. Five rings, one word, and no forgiveness for a wrong letter.',
     enigma: 'Machines that kept secrets for a living. I learned from the best of them.',
     boxes: 'Puzzle boxes. Every one of them opens. Not every one opens for you.',
-    seals: 'Four seals. Four secrets still to come — the hunt continues beyond this vault.',
+    seals: 'Your three-act book journey is complete. These four seals represent planned future books. Looking ahead is optional.',
     ledgers: 'The ledgers of every vault I ever sealed. Yours is the newest entry.',
     smallchest: 'Empty. Whoever was here before you was quick.',
     cryptex3: 'Dropped by someone in a hurry. I never did learn what it said.',
@@ -765,8 +765,8 @@
     let mine = null; try { mine = localStorage.getItem('ps_mark_v1'); } catch (e) {}
     const G = els.pvGame;
     G.innerHTML = `
-      <div class="pv-card" role="dialog" aria-label="The Keeper's register">
-        <div class="plaque"><h3>THE KEEPER’S REGISTER</h3><p class="sub">those who found what was never lit</p><div class="marks" id="scMarks"></div><p class="count" id="scCount"></p></div>
+      <div class="pv-card" role="dialog" aria-label="The Sanctum wall">
+        <div class="plaque"><h3>THE SANCTUM WALL</h3><p class="sub">those who found what was never lit</p><div class="marks" id="scMarks"></div><p class="count" id="scCount"></p></div>
         ${mine ? '<p class="reg-mine">Your mark — <b>' + mine + '</b> — is cut into the stone.</p>' : '<button type="button" class="gold-btn" id="regCarve">Carve your mark</button>'}
         <button type="button" class="ghost-btn" id="regClose">Step back</button>
       </div>`;
@@ -792,7 +792,7 @@
       <div class="sc-lamp" aria-hidden="true"><i class="chain"></i><i class="body"><b></b></i><i class="halo"></i></div>
       <div class="sc-floor" aria-hidden="true"></div>
       <button type="button" class="sc-hot sc-tome" aria-label="The Secret Sanctum — the master reward"><i class="book"></i><span>The master reward</span></button>
-      <button type="button" class="sc-hot sc-wall" aria-label="The Keeper's register"><div class="plaque"><h3>THE KEEPER’S REGISTER</h3><p class="sub">those who found what was never lit</p><div class="marks" id="scMarks"></div><p class="count" id="scCount"></p></div></button>
+      <button type="button" class="sc-hot sc-wall" aria-label="The Sanctum wall"><div class="plaque"><h3>THE SANCTUM WALL</h3><p class="sub">those who found what was never lit</p><div class="marks" id="scMarks"></div><p class="count" id="scCount"></p></div></button>
       <button type="button" class="sc-hot sc-letters" aria-label="The Keeper's three letters"><div class="parch"><p class="from">From the Keeper’s three letters</p>${lettersHTML()}<p class="foot">one letter, hidden at the start of every thought</p></div></button>
       <button type="button" class="sc-hot sc-chart" aria-label="Something half-covered on an easel"><i class="easel"></i><i class="cloth"></i><span>Something half-covered</span></button>
       <button type="button" class="sc-hot sc-stair" aria-label="The stair back up"><i></i><span>The stair, back up</span></button>`;

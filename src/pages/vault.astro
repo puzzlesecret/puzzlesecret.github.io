@@ -32,7 +32,7 @@ import Analytics from '@vercel/analytics/astro';
         try {
           var visit = JSON.parse(sessionStorage.getItem('ps_visit_access_v1') || 'null');
           var u = visit && new URL(visit.rewardUrl, location.origin);
-          if (visit && ['I','II','III','G'].includes(visit.act) && Number.isFinite(visit.ts) && Date.now()-visit.ts >= 0 && Date.now()-visit.ts < 1800000 && u.origin===location.origin && u.pathname==='/api/reward' && u.searchParams.get('act')===visit.act && /^[a-f0-9]{40}$/.test(u.searchParams.get('t') || '')) {globalThis.__psVisitAccess=visit;if(visit.room&&visit.room.id){try{sessionStorage.setItem('ps_guest_room_v1',JSON.stringify(visit.room));}catch(e){}}}
+          if (visit && ['I','II','III','IV','G'].includes(visit.act) && Number.isFinite(visit.ts) && Date.now()-visit.ts >= 0 && Date.now()-visit.ts < 1800000 && u.origin===location.origin && u.pathname==='/api/reward' && u.searchParams.get('act')===visit.act && /^[a-f0-9]{40}$/.test(u.searchParams.get('t') || '')) {globalThis.__psVisitAccess=visit;if(visit.room&&visit.room.id){try{sessionStorage.setItem('ps_guest_room_v1',JSON.stringify(visit.room));}catch(e){}}}
         } catch (e) {}
         if (has('ps_rewards_v1') || has('ps_vaults_v1') || globalThis.__psVisitAccess) return;
         // Keep where they came from: the front door's arrive line reads this instead of our own vault.
@@ -370,7 +370,7 @@ import Analytics from '@vercel/analytics/astro';
   <!-- The Keeper's register (initials only, 2-3 letters, by design) -->
   <div id="carvebox" hidden>
     <div class="reward-card word-card">
-      <div class="reward-kicker">THE KEEPER'S REGISTER</div>
+      <div class="reward-kicker">THE SANCTUM WALL</div>
       <p class="word-line">Leave no name. Names are for the world above. Down here, a mark is enough.</p>
       <input id="cbInput" type="text" autocomplete="off" autocapitalize="characters"
              spellcheck="false" maxlength="3" placeholder="your initials"

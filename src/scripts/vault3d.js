@@ -2682,7 +2682,7 @@ function earnedArrivalAct() {
   } catch (e) { return null; }
 }
 const ARRIVAL_ACT = earnedArrivalAct();
-function holdReward(act,url) {if(!url)return;try{const r=rewardsHeld();r[act]=url;localStorage.setItem(REWARD_KEY,JSON.stringify(r));}catch(e){if(['I','II','III','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(_){}}}}
+function holdReward(act,url) {if(!url)return;try{const r=rewardsHeld();r[act]=url;localStorage.setItem(REWARD_KEY,JSON.stringify(r));}catch(e){if(['I','II','III','IV','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(_){}}}}
 const DOOR_FOR_ACT = { I: 'first', II: 'door2', III: 'door3', IV: 'fourth' };
 let lastRewardAct = null;
 function openReward(act) {

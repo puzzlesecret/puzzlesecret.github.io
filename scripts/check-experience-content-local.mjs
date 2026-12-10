@@ -56,3 +56,5 @@ check(redirects.find(r=>r.source==='/sudoku')?.destination==='/start?book=v1-ori
 const summary=read('public/llms.txt');
 check(summary.includes('9798188603960') && summary.includes('9798144025348') && summary.includes('optional'), 'Machine summary distinguishes both books and optional rooms');
 console.log(JSON.stringify({ok:true,checks,scope:'content and out-of-order/retained-reward contracts',network:'none',privateValues:'not read'}));
+
+const lore=read('src/lib/lore.js');check(lore.includes('Vault Door Tally (page 252)')&&!lore.includes('page 210'),'Shared notebook directs to actual original tally');check(lore.includes('These decoding notes follow the original 200-puzzle Volume 1'),'Shared notebook identifies its edition before instructions');check(read('src/pages/hints.astro').includes('Take the first letter of the word you reach. Read those letters in key order'),'Original ActII help explains final extraction operation');check(!search.includes('Eachthing'),'Search prose has no accidental partial replacement');console.log('PASS critic content closures: original notebook scope/page, complete ActII operation, public typo.');

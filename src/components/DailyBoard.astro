@@ -208,6 +208,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     let match = false;   // same-number highlight: off unless this visitor turned it on (remembered on this device only)
     try { match = localStorage.getItem('ps_daily_match') === '1'; } catch (e) {}
     const hist = [];
+    const checkedErrors = new Map(); let checkedGrid = null;
 
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -224,17 +225,20 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     function say(t) { status.textContent = t; }
 
     function render() {
+      if(checkedGrid !== null && checkedGrid !== vals.join('')) {checkedGrid=null;say('Entries changed. Check the grid again when ready.');}
       if(sel < 0)grid.removeAttribute('aria-activedescendant');
       const sv = sel >= 0 ? vals[sel] : 0;
       cells.forEach((el, i) => {
         const r = Math.floor(i / 9), c = i % 9;
-        el.id='daily-cell-'+i; el.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+', '+(given[i]?'given ':'')+(vals[i]||'empty')+(goldSet.has(i)?', gold square':'')+(notes[i].size?', notes '+Array.from(notes[i]).sort().join(' '):'')); el.setAttribute('aria-selected',String(i===sel)); if(i===sel)grid.setAttribute('aria-activedescendant',el.id);
+        if(checkedErrors.has(i) && checkedErrors.get(i) !== vals[i])checkedErrors.delete(i);
+        const incorrect=checkedErrors.has(i);
+        el.classList.toggle('err',incorrect);el.setAttribute('aria-invalid',String(incorrect));
+        el.id='daily-cell-'+i; el.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+', '+(given[i]?'given ':'')+(vals[i]||'empty')+(goldSet.has(i)?', gold square'+(scramble?'':' '+(vkey.cells.indexOf(i)+1)):'')+(notes[i].size?', notes '+Array.from(notes[i]).sort().join(' '):'')+(incorrect?', incorrect entry':'')); el.setAttribute('aria-selected',String(i===sel)); if(i===sel)grid.setAttribute('aria-activedescendant',el.id);
         el.classList.toggle('sel', i === sel);
         el.classList.toggle('line', sel >= 0 && i !== sel && (r === Math.floor(sel / 9) || c === sel % 9));
         el.classList.toggle('same', match && sv > 0 && vals[i] === sv);
         el.classList.toggle('revealed', revealed && !given[i] && !goldSet.has(i));
         if (given[i]) return;
-        el.classList.remove('err');
         if (vals[i]) { el.textContent = vals[i]; el.classList.add('filled'); }
         else {
           el.classList.remove('filled');
@@ -397,11 +401,14 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     });
     const pb = document.getElementById('dPencil');
     pb.addEventListener('click', () => { pencil = !pencil; pb.setAttribute('aria-pressed', String(pencil)); pb.textContent = 'Pencil: ' + (pencil ? 'On' : 'Off'); });
-    document.getElementById('dCheck').addEventListener('click', () => {
-      let wrong = 0;
-      cells.forEach((el, i) => { if (!given[i] && vals[i] && vals[i] !== Number(solution[i])) { el.classList.add('err'); wrong++; } });
-      say(wrong ? wrong + (wrong === 1 ? ' square does' : ' squares do') + ' not match the answer.' : 'No mistakes so far.');
-    });
+    function checkDailyGrid() {
+      checkedErrors.clear();
+      vals.forEach((value,i)=>{if(!given[i] && value && value !== Number(solution[i]))checkedErrors.set(i,value);});
+      checkedGrid=vals.join('');render();
+      const wrong=checkedErrors.size;
+      say(wrong ? wrong + (wrong === 1 ? ' square does' : ' squares do') + ' not match the answer. Incorrect entries are marked.' : 'No mistakes so far.');
+    }
+    document.getElementById('dCheck').addEventListener('click', checkDailyGrid);
     document.getElementById('dGoldHelp')?.addEventListener('click',()=>{
       if(vals.some((v,i)=>v&&v!==Number(solution[i]))){say('Use Check my grid and correct your entries first.');return;}
       for(const i of goldSet){if(vals[i])continue;const r=Math.floor(i/9),c=i%9;const used=new Set();for(let j=0;j<81;j++){if(Math.floor(j/9)===r||j%9===c||(Math.floor(j/27)===Math.floor(r/3)&&Math.floor((j%9)/3)===Math.floor(c/3)))used.add(vals[j]);}const candidates=[1,2,3,4,5,6,7,8,9].filter(n=>!used.has(n));sel=i;render();say('Row '+(r+1)+', column '+(c+1)+': compare its row, column and box. Missing candidates: '+candidates.join(', ')+(candidates.length===1?'. Only one digit fits; enter it in the selected square.':'. Complete nearby squares, or show the rest of the grid for help.'));grid.focus();return;}
@@ -473,6 +480,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || document.querySelector('dialog[open]') || e.target?.isContentEditable || e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // keys typed into a box (the gold-square digits) or while the spoiler box is open never touch the grid
       if (e.target.closest && e.target.closest('input, textarea, dialog')) return;
@@ -508,7 +516,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
   .d-grid:focus-visible { box-shadow: 0 0 0 3px var(--gold-hi), 0 14px 48px rgba(0,0,0,.8); }
   .d-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 700; font-size: clamp(18px, 5.2vw, 30px); color: #1f4e8c; border-right: 1px solid #b5a58c; border-bottom: 1px solid #b5a58c; cursor: pointer; user-select: none; min-height: 0; -webkit-tap-highlight-color: transparent; }
   .d-cell:nth-child(9n) { border-right: none; }
-  .d-cell:nth-last-child(-n+9) { border-bottom: none; }
+  .d-grid > [role="row"]:last-child .d-cell { border-bottom: none; }
   .d-cell.br { border-right: 3px solid #241a10; }
   .d-cell.bb { border-bottom: 3px solid #241a10; }
   .d-cell.given { color: #17110b; }
