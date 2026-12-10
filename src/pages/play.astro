@@ -99,7 +99,7 @@ import webPuzzles from '../data/web_puzzles.json';
       <div class="board-layout">
         <!-- 9x9 Sudoku Grid -->
         <div class="sudoku-grid-wrap">
-          <div class="sudoku-grid" id="sudokuGrid" tabindex="0" aria-label="Sudoku Grid">
+          <div class="sudoku-grid" id="sudokuGrid" tabindex="0" role="grid" aria-label="Sudoku. Arrow keys move; digits enter; N toggles pencil notes.">
             <!-- 81 Cell elements dynamically built -->
           </div>
 
@@ -127,9 +127,9 @@ import webPuzzles from '../data/web_puzzles.json';
               <span class="a-ic">✏️</span>
               <span class="a-lbl" id="pencilLbl">Pencil OFF</span>
             </button>
-            <button class="act-btn" id="hintBtn" title="Get a Hint (Hotkey: H)">
+            <button class="act-btn" id="hintBtn" title="Reveal selected digit (Hotkey: H)">
               <span class="a-ic">💡</span>
-              <span class="a-lbl">Hint</span>
+              <span class="a-lbl">Reveal digit</span>
             </button>
           </div>
 
@@ -295,10 +295,12 @@ import webPuzzles from '../data/web_puzzles.json';
     function createGridCells() {
       if (!gridEl) return;
       gridEl.innerHTML = '';
+      let row;
       for (let i = 0; i < 81; i++) {
+        if(i % 9 === 0){row=document.createElement('div');row.setAttribute('role','row');row.style.display='contents';gridEl.appendChild(row);}
         const cell = document.createElement('div');
         cell.className = 'cell';
-        cell.dataset.index = i;
+        cell.dataset.index = i; cell.id = 'arcade-cell-' + i; cell.setAttribute('role','gridcell');
 
         // Subgrid border styling
         const r = Math.floor(i / 9);
@@ -307,7 +309,7 @@ import webPuzzles from '../data/web_puzzles.json';
         if (r % 3 === 2 && r < 8) cell.classList.add('border-bottom');
 
         cell.addEventListener('click', () => selectCell(i));
-        gridEl.appendChild(cell);
+        row.appendChild(cell);
       }
     }
 
@@ -366,6 +368,7 @@ import webPuzzles from '../data/web_puzzles.json';
       const puz = PUZZLES.find((p) => p.id === currentId);
       const cells = gridEl.querySelectorAll('.cell');
 
+      if(selectedCell < 0)gridEl.removeAttribute('aria-activedescendant');
       const selVal = selectedCell >= 0 ? gridState[selectedCell] : 0;
       const selRow = selectedCell >= 0 ? Math.floor(selectedCell / 9) : -1;
       const selCol = selectedCell >= 0 ? selectedCell % 9 : -1;
@@ -374,6 +377,9 @@ import webPuzzles from '../data/web_puzzles.json';
         cell.className = 'cell';
         const r = Math.floor(i / 9);
         const c = i % 9;
+        cell.setAttribute('aria-label', 'Row '+(r+1)+' column '+(c+1)+', '+(givensMask[i]?'given ':'')+(gridState[i]||'empty')+(pencilMarks[i].size?', notes '+Array.from(pencilMarks[i]).sort().join(' '):''));
+        cell.setAttribute('aria-selected',String(i===selectedCell));
+        if(i===selectedCell)gridEl.setAttribute('aria-activedescendant',cell.id);
         if (c % 3 === 2 && c < 8) cell.classList.add('border-right');
         if (r % 3 === 2 && r < 8) cell.classList.add('border-bottom');
 
@@ -506,7 +512,8 @@ import webPuzzles from '../data/web_puzzles.json';
       if (selectedCell < 0 || givensMask[selectedCell]) return;
       const puz = PUZZLES.find((p) => p.id === currentId);
       const sol = parseInt(puz.solution[selectedCell], 10);
-      inputNum(sol);
+      history.push({ state:[...gridState], notes:pencilMarks.map(s=>new Set(s)) });
+      gridState[selectedCell]=sol; pencilMarks[selectedCell].clear(); renderBoard(); updateRemCounts(); checkVictory();
     }
 
     function checkErrors() {
@@ -639,7 +646,7 @@ import webPuzzles from '../data/web_puzzles.json';
     function startTimer() {
       stopTimer();
       timerSec = 0;
-      timerLbl.textContent = '00:00';
+      timerLbl.textContent = '00:00'; timerLbl.title = 'Time in this visit; restored boards start a new session timer.'; timerLbl.setAttribute('aria-label','Time in this visit');
       timerTimer = setInterval(() => {
         timerSec++;
         const m = String(Math.floor(timerSec / 60)).padStart(2, '0');

@@ -85,7 +85,7 @@
     }
   }
   function stone() {
-    page('stone','The Keeper’s shelf','The Rock','A smooth grey stone sits in a hollow worn to fit it. There is just room to get your fingers underneath.');
+    page('stone','The Keeper’s shelf','The Rock','A smooth grey stone sits in a hollow worn to fit it. This optional cellar trail uses The Kettle’s Encore crossword on page 117 of the Gift Edition. If your copy has no such page, enjoy the other room discoveries instead. Its brass dial is separate from the hall-clock puzzle.');
     actions(button('Lift The Rock', async () => {
       if (busy) return;
       busy = true;
@@ -299,14 +299,14 @@
     show();
   }
   function vault() {
-    page('vault','The writing desk','The visitors’ register','“I wondered who would think to lift it.” A bookplate lies beside the register. Take it for a book of your own.');
+    page('vault','The writing desk','The cellar visitors’ register','“I wondered who would think to lift it.” This is a separate book from the upstairs visitors’ book. A bookplate lies beside it; take it for a book of your own.');
     actions(button('Save my bookplate',prize,true));
-    const box=node('section',null,'rk-register');box.setAttribute('aria-label','Solver register');panel.append(box);
+    const box=node('section',null,'rk-register');box.setAttribute('aria-label','Cellar visitors register');panel.append(box);
     actions(button('Close the register',roam));
     const here=visit;
     const live=()=>dialog.open && here===visit && triggerStage==='vault' && box.isConnected;
     function draw(j,justSigned=false) {
-      box.replaceChildren(node('h3','The register'));
+      box.replaceChildren(node('h3','The cellar register'));
       if(j.solved===false){
         box.append(node('p','This browser did not keep the completion cookie. You can save the blank bookplate now. Allow first-party cookies on this site to sign or return later.'));
         return;

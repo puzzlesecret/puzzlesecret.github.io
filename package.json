@@ -8,10 +8,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "test:entry": "node scripts/check-entry-local.mjs",
-    "prebuild": "npm run test:entry && npm run test:arrival && npm run test:usability && node scripts/prepare-gallery-audio.mjs && npm run test:gallery-recordings",
+    "prebuild": "npm run test:entry && npm run test:arrival && npm run test:usability && node scripts/prepare-gallery-audio.mjs && npm run test:gallery-recordings && npm run test:experience",
     "test:arrival": "node scripts/check-earned-arrival-local.mjs",
     "test:usability": "node scripts/check-word-microphone-local.mjs && node scripts/check-room-panels-local.mjs && node scripts/check-visitors-paging-local.mjs && node scripts/check-room-lifecycle-local.mjs",
-    "test:gallery-recordings": "node scripts/check-gallery-clock-recording-local.mjs && node scripts/check-gallery-radio-recording-local.mjs"
+    "test:gallery-recordings": "node scripts/check-gallery-clock-recording-local.mjs && node scripts/check-gallery-radio-recording-local.mjs",
+    "test:experience": "node scripts/check-experience-content-local.mjs && node scripts/check-entry-experience-local.mjs && node scripts/check-gallery-experience-local.mjs && node scripts/check-newsletter-outcomes-local.mjs && node scripts/check-experience-rooms-local.mjs && node scripts/check-room-deductions-local.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

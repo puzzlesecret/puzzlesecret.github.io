@@ -49,9 +49,12 @@ export async function POST({ request, clientAddress }) {
   const token = (await readToken(request)).trim();
 
   // The no-JS path is a browser navigation, so it must answer with a page, not JSON.
-  const fail = (reason, status) => isForm
-    ? Response.redirect(new URL('/unsubscribed/?state=error', request.url), 303)
-    : json({ ok: false, reason }, status);
+  const redirectPage = (state, keepToken = false) => {
+    const url = new URL('/unsubscribed/', request.url); url.searchParams.set('state', state);
+    if (keepToken && token && token.length <= 200) url.searchParams.set('t', token);
+    return new Response(null, { status: 303, headers: { location: url.href, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+  };
+  const fail = (reason, status) => isForm ? redirectPage('error', true) : json({ ok: false, reason }, status);
 
   if (rateLimited(clientAddress || 'unknown')) return fail('slow_down', 429);
   if (!token || token.length > 200) return fail('bad_token', 400);
@@ -59,15 +62,15 @@ export async function POST({ request, clientAddress }) {
 
   try {
     // Apps Script answers a web-app call with a 302 to googleusercontent — follow it.
-    const res = await fetch(`${HOOK}?t=${encodeURIComponent(token)}`, { redirect: 'follow' });
+    const res = await fetch(`${HOOK}?t=${encodeURIComponent(token)}`, { redirect: 'follow', signal: AbortSignal.timeout(12000) });
     const data = await res.json();
-    if (!data || !data.ok) return fail('provider_error', 502);
+    if (!res.ok || !data || data.ok !== true) return fail('provider_error', 502);
   } catch {
     return fail('provider_error', 502);
   }
 
   return isForm
-    ? Response.redirect(new URL('/unsubscribed/?state=done', request.url), 303)
+    ? redirectPage('done')
     : json({ ok: true });
 }
 
@@ -81,7 +84,7 @@ export const GET = ({ request }) => {
   if (t && t.length <= 200) {
     return new Response(null, {
       status: 303,
-      headers: { location: `/unsubscribed/?t=${encodeURIComponent(t)}`, 'cache-control': 'no-store' },
+      headers: { location: `/unsubscribed/?t=${encodeURIComponent(t)}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' },
     });
   }
   return json({ ok: true, service: 'unsubscribe', configured: !!HOOK });

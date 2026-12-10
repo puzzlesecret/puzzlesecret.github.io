@@ -54,7 +54,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
   <div class="d-layout">
     <div class="d-board-col">
       <div class:list={['d-grid', { rownums: scramble }]} id="dGrid" tabindex="0" role="grid" aria-label={`${TIER_WORD} sudoku number ${code}. Use arrow keys to move and digits to fill.`}>
-        {rows.flatMap((row, r) => row.map((ch, c) => (
+        {rows.map((row, r) => (<div role="row" style="display:contents">{row.map((ch, c) => (
           <div
             class:list={['d-cell', { given: ch !== '0', br: c % 3 === 2 && c < 8, bb: r % 3 === 2 && r < 8, gold: goldNo.has(r * 9 + c) }]}
             role="gridcell"
@@ -63,7 +63,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
             data-r={scramble && c === 0 ? r + 1 : undefined}
             aria-label={`Row ${r + 1} column ${c + 1}${ch !== '0' ? ', given ' + ch : ', empty'}${goldNo.has(r * 9 + c) ? ', gold square' + (goldNo.get(r * 9 + c) ? ' ' + goldNo.get(r * 9 + c) : '') : ''}`}
           >{ch !== '0' ? ch : ''}</div>
-        )))}
+        ))}</div>))}
       </div>
       <p class="d-status" id="dStatus" role="status" aria-live="polite"></p>
     </div>
@@ -81,6 +81,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
         <!-- Dan 2026-10-28: lighting up every matching number made it too easy, so it is a choice, off by default -->
         <button type="button" class="d-btn" id="dMatch" aria-pressed="false" title="Light up every square with the same number">Highlight matches: Off</button>
         <button type="button" class="d-btn" id="dCheck">Check my grid</button>
+        {vkey && <button type="button" class="d-btn" id="dGoldHelp">Help with a gold square</button>}
         <button type="button" class="d-btn" id="dReset">Start over</button>
       </div>
       <div class="d-actions">
@@ -90,7 +91,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
       <!-- Reveal sits apart, marked as a spoiler, and asks again in its own box before showing anything -->
       <div class="d-spoil">
         <span class="d-spoil-tag" aria-hidden="true">⚠ Spoiler</span>
-        <button type="button" class="d-spoil-btn" id="dReveal">reveal the solution</button>
+        <button type="button" class="d-spoil-btn" id="dReveal">{vkey ? 'show the grid except gold squares' : 'reveal the solution'}</button>
       </div>
       <dialog class="d-dlg" id="dRevealDlg" aria-labelledby="dDlgTitle" aria-describedby="dDlgText">
         <div class="d-dlg-in">
@@ -122,10 +123,10 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
       {scramble ? (
         <p class="v-how">Solve the puzzle. Each gold square holds a digit. Every column below is named by the <b>row</b> its
           gold square sits in: find that digit in that column. The six letters come out scrambled, so put them in order
-          to make the word. Say the word at the door, and the first vault opens.</p>
+          to make the word. This free puzzle opens the first room. The books contain the words for later rooms.</p>
       ) : (
         <p class="v-how">Solve the puzzle. Each numbered gold square holds a digit. Find that digit in the square's own column
-          below, and the six letters spell a word. Say the word at the door, and the first vault opens.</p>
+          below, and the six letters spell a word. This free puzzle opens the first room. The books contain the words for later rooms.</p>
       )}
       <div class="v-scroll">
         <table class="v-table" id="vTable">
@@ -154,7 +155,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
             <input class="v-order-in" id="vOrder" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
             <button type="button" class="d-btn" id="vOrderCheck">Check my order</button>
           </div>
-          <button type="button" class="v-hint" id="vHint" hidden>Stuck? Show the first letter</button>
+          <button type="button" class="v-hint" id="vHint">Stuck? Show the first letter</button>
         </div>
       )}
       <div class="d-actions">
@@ -223,9 +224,11 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     function say(t) { status.textContent = t; }
 
     function render() {
+      if(sel < 0)grid.removeAttribute('aria-activedescendant');
       const sv = sel >= 0 ? vals[sel] : 0;
       cells.forEach((el, i) => {
         const r = Math.floor(i / 9), c = i % 9;
+        el.id='daily-cell-'+i; el.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+', '+(given[i]?'given ':'')+(vals[i]||'empty')+(goldSet.has(i)?', gold square':'')+(notes[i].size?', notes '+Array.from(notes[i]).sort().join(' '):'')); el.setAttribute('aria-selected',String(i===sel)); if(i===sel)grid.setAttribute('aria-activedescendant',el.id);
         el.classList.toggle('sel', i === sel);
         el.classList.toggle('line', sel >= 0 && i !== sel && (r === Math.floor(sel / 9) || c === sel % 9));
         el.classList.toggle('same', match && sv > 0 && vals[i] === sv);
@@ -251,7 +254,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
       const wordEl = document.getElementById('vWord'), msg = document.getElementById('vMsg');
       const openBtn = document.getElementById('vOpen');
       const typed = [false, false, false, false, false, false];   // a paper solver typed this slot; the board stops overwriting it
-      let decoded = false, opening = false, ordered = '', lastLetters = '', misses = 0;   // ordered: what "Check my order" confirmed
+      let decoded = false, opening = false, ordered = '', lastLetters = '', misses = 0, hintStep = 0;   // ordered: what "Check my order" confirmed
       const sq = (k) => (scramble ? 'in row ' + vkey.rows[k] : String(k + 1));   // how a message names gold square k
       const orderBox = document.getElementById('vOrderBox'), orderIn = document.getElementById('vOrder');
       function digits() { return digs.map((d) => Number(d.value) || 0); }
@@ -264,9 +267,9 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
         const w = word();
         if (scramble) {
           if (w !== lastLetters) {   // a digit changed: any confirmed order (and the guess) no longer applies
-            lastLetters = w; ordered = ''; misses = 0;
+            lastLetters = w; ordered = ''; misses = 0; hintStep = 0;
             if (orderIn) orderIn.value = '';
-            const hb = document.getElementById('vHint'); if (hb) hb.hidden = true;
+            const hb = document.getElementById('vHint'); if (hb) {hb.hidden = false;hb.textContent = 'Stuck? Show the first letter';}
           }
           wordEl.textContent = w ? 'Now put these six letters in order.' : '';
           if (orderBox) orderBox.hidden = !w;
@@ -325,8 +328,17 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
           paint();
         };
         document.getElementById('vOrderCheck').addEventListener('click', check);
-        document.getElementById('vHint').addEventListener('click', () => {
-          const L = word(); if (L) msg.textContent = 'Hint: the word starts with ' + L[vkey.first] + '.';
+        document.getElementById('vHint').addEventListener('click', async () => {
+          const L=word(),hb=document.getElementById('vHint');if(!L)return;hintStep++;
+          if(hintStep===1){msg.textContent='Start with '+L[vkey.first]+'. You can ask for a second letter if more than one word fits.';hb.textContent='Show a second letter';return;}
+          hb.disabled=true;const runLetters=L;let found='';
+          const permute=(xs,prefix='')=>!xs.length?[prefix]:Array.from(new Set(xs)).flatMap(ch=>permute(xs.slice(0,xs.indexOf(ch))+xs.slice(xs.indexOf(ch)+1),prefix+ch));
+          try { for(const g of permute(L)){if((await sha(serial+':'+g))===vkey.h){found=g;break;}} }
+          catch(_){msg.textContent='This browser cannot check the order here. You can still take your own arrangement to the door.';return;}
+          finally{hb.disabled=false;}
+          if(word()!==runLetters||!found)return;
+          if(hintStep===2){msg.textContent='The word begins '+found.slice(0,2)+'. Try arranging the remaining letters.';hb.textContent='Show the full word order';}
+          else{orderIn.value=found;ordered=found;msg.textContent='Here is the order of your six letters. Choose Take it to the vault door when ready.';paint();openBtn.focus();}
         });
         orderIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
       }
@@ -390,6 +402,11 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
       cells.forEach((el, i) => { if (!given[i] && vals[i] && vals[i] !== Number(solution[i])) { el.classList.add('err'); wrong++; } });
       say(wrong ? wrong + (wrong === 1 ? ' square does' : ' squares do') + ' not match the answer.' : 'No mistakes so far.');
     });
+    document.getElementById('dGoldHelp')?.addEventListener('click',()=>{
+      if(vals.some((v,i)=>v&&v!==Number(solution[i]))){say('Use Check my grid and correct your entries first.');return;}
+      for(const i of goldSet){if(vals[i])continue;const r=Math.floor(i/9),c=i%9;const used=new Set();for(let j=0;j<81;j++){if(Math.floor(j/9)===r||j%9===c||(Math.floor(j/27)===Math.floor(r/3)&&Math.floor((j%9)/3)===Math.floor(c/3)))used.add(vals[j]);}const candidates=[1,2,3,4,5,6,7,8,9].filter(n=>!used.has(n));sel=i;render();say('Row '+(r+1)+', column '+(c+1)+': compare its row, column and box. Missing candidates: '+candidates.join(', ')+(candidates.length===1?'. Only one digit fits; enter it in the selected square.':'. Complete nearby squares, or show the rest of the grid for help.'));grid.focus();return;}
+      say('Your gold squares are filled. Choose Check my gold squares to verify them.');
+    });
     const dlg = document.getElementById('dRevealDlg');
     function showSolution() {
       push(); revealed = true;
@@ -418,7 +435,7 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
     document.getElementById('dPrint').addEventListener('click', () => window.print());
     document.getElementById('dSave').addEventListener('click', () => {
       const S = 1080, pad = 60, top = 150, g = S - pad * 2, cw = g / 9;
-      const cv = document.createElement('canvas'); cv.width = S; cv.height = S + 230;
+      const cv = document.createElement('canvas'); cv.width = S; cv.height = S + (vkey ? 900 : 230);
       const x = cv.getContext('2d');
       x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
       x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -437,6 +454,15 @@ const rows = Array.from({ length: 9 }, (_, r) => givens.slice(r * 9, r * 9 + 9).
         if (!scramble) { x.fillStyle = '#7A5512'; x.font = 'bold 22px Georgia, serif'; x.fillText(String(k + 1), cx + 26, cy + 30); }
         x.fillStyle = '#111';
       });
+      if(vkey){
+        x.font='24px Georgia, serif'; x.textAlign='left';
+        if(scramble)for(let r=0;r<9;r++)x.fillText(String(r+1),15,top+r*cw+cw/2);
+        const y=top+g+190,tw=g/7;x.textAlign='center';x.font='bold 24px Georgia, serif';
+        x.fillText('Digit',pad+tw/2,y);vkey.cols.forEach((col,k)=>x.fillText(scramble?'Row '+vkey.rows[k]:'Square '+(k+1),pad+tw*(k+1.5),y));
+        x.font='28px Georgia, serif';for(let d=0;d<9;d++){x.fillText(String(d+1),pad+tw/2,y+45*(d+1));vkey.cols.forEach((col,k)=>x.fillText(col[d],pad+tw*(k+1.5),y+45*(d+1)));}
+        x.font='24px Georgia, serif';x.fillText(scramble?'Use each gold digit in its row column. Arrange the six letters.':'Use each gold digit in its numbered column. Read the six letters.',S/2,y+480);
+        x.fillText('Type the decoded word at puzzlesecret.com to open the first room.',S/2,y+520);
+      }
       x.font = '34px Georgia, serif'; x.fillText('Play free + answers: puzzlesecret.com/daily/' + serial.toLowerCase() + '/', S / 2, top + g + 70);
       x.font = 'italic 30px Georgia, serif'; x.fillText('Sudoku with a Secret', S / 2, top + g + 125);
       cv.toBlob((b) => {

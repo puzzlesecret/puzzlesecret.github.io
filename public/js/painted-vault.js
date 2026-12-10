@@ -134,8 +134,8 @@
   const DOORS = { first: { act: 'I', kicker: 'THE FIRST WORD', vo: 'first' }, door2: { act: 'II', kicker: 'THE SECOND DOOR', vo: 'door2' }, door3: { act: 'III', kicker: 'THE THIRD DOOR', vo: 'door3' }, fourth: { act: 'IV', kicker: 'THE FOURTH SECRET', vo: 'fourth' } };
   const DOOR_FOR_ACT = { I: 'first', II: 'door2', III: 'door3', IV: 'fourth' };
   const REWARD_KEY = 'ps_rewards_v1';
-  function rewardsHeld() { return store.get(REWARD_KEY, {}) || {}; }
-  function holdReward(act, url) { if (!url) return; const r = rewardsHeld(); r[act] = url; store.set(REWARD_KEY, r); }
+  function rewardsHeld(){const r=store.get(REWARD_KEY,{})||{};if(window.__psVisitAccess)r[window.__psVisitAccess.act]=window.__psVisitAccess.rewardUrl;return r;}
+  function holdReward(act,url){if(!url)return;const r=rewardsHeld();r[act]=url;store.set(REWARD_KEY,r);if(['I','II','III','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(e){}}}
 
   // The Keeper's spoken lines (recorded) — same map the 3D crawl uses. Captions ship in page
   // source, so none of them may ever contain an answer word.
@@ -199,7 +199,7 @@
   const REWARDS = {
     I:   { kicker: "THE KEEPER'S FIRST GIFT", title: 'FIFTY PUZZLES, YOURS', text: "No name, no price. Fifty easy puzzles from the Keeper's own desk — the first door is open.", btn: 'Download the 50 puzzles (PDF)', vo: 'reward1' },
     II:  { kicker: 'THE SECOND GIFT', title: 'ONE HUNDRED MORE', text: 'A hundred medium puzzles, bound for the readers of my letter. The library approves of you.', btn: 'Download the 100 puzzles (PDF)', vo: 'reward2' },
-    III: { kicker: 'THE GRAND VAULT IS YOURS', title: 'TWO HUNDRED — AND THE HUNT GOES ON', text: 'Two hundred hard puzzles, the deepest hoard. And on the wall behind you… four seals, four secrets still to come.', btn: 'Download the 200 puzzles (PDF)', vo: 'finale' },
+    III: { kicker: 'THE GRAND VAULT IS YOURS', title: 'YOUR THREE-ACT JOURNEY IS COMPLETE', text: 'You have completed the three acts in your book. Two hundred hard puzzles are yours. Room games, story pages and the original-book extra mystery are optional discoveries.', btn: 'Download the 200 puzzles (PDF)', vo: 'finale' },
     IV:  { kicker: "THE KEEPER'S SECRET SANCTUM", title: 'TWENTY MASTER PUZZLES', text: "You found what was never lit, and decoded what was never written. Twenty master puzzles from the Keeper's private collection.", btn: 'Download the 20 Master Puzzles (PDF)', vo: 'sanctum' },
   };
   // The seven framed lines arrive from the server on a true fourth word and are kept in this
@@ -214,7 +214,7 @@
   let tiles = store.get(TILE_KEY, {}) || {};
   let roomState = store.get(ROOM_KEY, {}) || {};
   const sessionDoors = (() => { try { return JSON.parse(sessionStorage.getItem('ps_doors_ok') || '{}'); } catch (e) { return {}; } })();
-  function doorOpen(act) { return act === 'I' || !!opened[act] || !!sessionDoors[act]; }
+  function doorOpen(act){return act==='I'||!!opened[act]||!!sessionDoors[act]||!!rewardsHeld()[act];}
   function markDoor(act) { if (!ORDER.includes(act)) return; sessionDoors[act] = 1; try { sessionStorage.setItem('ps_doors_ok', JSON.stringify(sessionDoors)); } catch (e) {} }
   function stampVault(act) { if (ORDER.includes(act) && !opened[act]) { opened[act] = new Date().toISOString().slice(0, 10); store.set(VAULT_KEY, opened); } }
   function psVid() {
@@ -526,6 +526,7 @@
       setAmbRoom(key === 'IV' ? 'sanctum' : R.amb);
       els.pvStage.classList.remove('fade');
       travelling = false;
+      publishRoomTools(key);
       if (!opts.quiet) setTimeout(() => keeper(R.entry), first ? 900 : 500);
       startLights();
       if (key === 'IV') { fetchWall(); try { window.psEventOnce && window.psEventOnce('vault4.entered'); } catch (e) {} }
@@ -567,7 +568,7 @@
         break;
       }
       case 'fourth': if (doorOpen('IV')) { enterRoom('IV'); } else openWordbox('fourth'); break;
-      case 'game': if (h.arg === 'round') startRound(); else openLock(); break;
+      case 'game': if (h.arg === 'round') inviteRound(); else if(tiles.III)window.PSRoomExperience?.note('The chest is open','Your keepsake is on your Passport. Room activities offers an optional replay.');else openLock(); break;
       case 'register': openRegister(); break;
       case 'draft': openDraft(h.arg); break;
       case 'scrap': openScrap(h.arg); break;
@@ -575,6 +576,24 @@
       case 'letters': openLetters(); break;
       case 'stair': say('stair', 4000); playCreak(1.2); setTimeout(() => enterRoom('III'), 700); break;
     }
+  }
+
+  function paintedDesk(){
+    const desk=$('desk'),frame=$('deskFrame');$('deskLine').textContent='A free Sudoku for today. This is optional practice, separate from room discoveries.';frame.src='/play?embed=1&daily=1';desk.hidden=false;
+  }
+  function closePaintedDesk(){if(!$('desk').hidden){$('desk').hidden=true;$('deskFrame').src='about:blank';}}
+  $('deskRise').addEventListener('click',closePaintedDesk);$('deskX').addEventListener('click',closePaintedDesk);
+  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('deskFrame').contentWindow&&e.data?.type==='ps-desk-rise')closePaintedDesk();});
+  function publishRoomTools(act){
+    const actions=[];const add=(label,run)=>actions.push({label,run});
+    add('Your puzzle pack',()=>openReward(act));
+    if(act==='I'){
+      if(!GUEST){add('Read the notebook',()=>window.PSRoomExperience?.notebook());add('Play today’s desk Sudoku (optional)',paintedDesk);add('Look at the half-covered chart',()=>window.PSRoomExperience?.note('The half-covered chart','The chart is still being drawn. A coastline, a gap, and a pencil left beside it. It belongs to a planned later book, not a missing clue for this room.'));add('Upstairs visitors’ book',()=>window.PSRoomExperience?.visitors());add('Visitors by country',()=>window.PSRoomExperience?.visitors(true));}
+      add('Need a passage nudge?',()=>window.PSRoomExperience?.note('The way deeper','The passage leads to the second door. Its word comes from inside your book; optional room games do not supply it.'));
+    }else if(act==='II'){add('Play the Keeper’s Round',inviteRound);add('Arrange the misfiled shelf',()=>window.psRoomDeduction?.open('II'));}
+    else if(act==='III'){add(tiles.III?'Replay the Listening Lock (optional)':'Try the Listening Lock',openLock);add('Arrange the treasure inventory',()=>window.psRoomDeduction?.open('III'));add('About the extra original-book mystery',()=>window.PSRoomExperience?.note('A separate optional mystery','The three acts of your book are complete. The additional fourth-room answer belongs only to the original200-puzzle Volume1, not the Gift Edition.'));}
+    (ROOMS[act]?.hots||[]).forEach(h=>{if(h.page)add('Read story page '+h.page,()=>openPage(h.page));else if(!['game','reward'].includes(h.act))add(h.label,()=>round.on?roundPick(h.id):activate(h));});
+    window.psRoomContext={act,actions};window.dispatchEvent(new CustomEvent('ps-room-change',{detail:window.psRoomContext}));
   }
 
   /* ---- rewards (shared #reward panel) ---- */
@@ -604,9 +623,9 @@
   /* ---- the Keeper's story pages (shared #pageview) ---- */
   function openPage(no, b) {
     try { window.psEventOnce && window.psEventOnce('page.notebook'); } catch (e) {}
-    if (!pagesFound.includes(no)) { pagesFound.push(no); store.set(STORY_KEY, pagesFound); }
+    if(!pagesFound.includes(no)){pagesFound=[...new Set([...(store.get(STORY_KEY,[])||[]),...pagesFound,no])];store.set(STORY_KEY,pagesFound);}
     const n = pagesFound.filter((x) => typeof x === 'number').length;
-    $('pgNo').textContent = 'PAGE ' + (NUM_WORD[no] || no); $('pgBody').textContent = PAGE_WORDS[no];
+    $('pgNo').textContent = 'PAGE ' + (NUM_WORD[no] || no); $('pgBody').textContent=([7,8].includes(no)?'Optional side mystery from the original 200-puzzle book; the Gift Edition does not contain this extra answer.\n\n':'')+PAGE_WORDS[no];
     const roomOf = [[1, 4, 7], [2, 5, 8], [3, 6, 9]].find((r) => r.includes(no)) || [];
     const inRoom = roomOf.filter((p) => pagesFound.includes(p)).length;
     $('pgFound').textContent = n >= 9 ? 'All nine pages found' : ('Found in this room: ' + inRoom + ' of 3 · nine pages lie across the vaults');
@@ -687,24 +706,27 @@
     if (wordMicrophone) wordMicrophone.stop();
     const request = wbRequest = new AbortController();
     wbBusy = true; wbSubmit.textContent = 'The vault is listening…';
-    let j = null;
-    try { const r = await fetch('/api/unlock', { method: 'POST', signal: request.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ word, vid: psVid(), at: 'painted' }) }); j = await r.json(); } catch (e) { /* offline */ }
+    let j = null,status=0;const deadline=setTimeout(()=>request.abort(),15000);
+    try { const r = await fetch('/api/unlock', { method: 'POST', signal: request.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ word, vid: psVid(), at: 'painted' }) });status=r.status; j = await r.json(); } catch (e) { /* connection or timeout */ }finally{clearTimeout(deadline);}
     if (generation !== wbGeneration || key !== wbTarget || wordboxEl.hidden || document.hidden) return;
     wbRequest = null; wbBusy = false; wbSubmit.textContent = 'Open the door';
-    if (!j) { wbMsg.textContent = 'The vault cannot hear you right now — try again in a moment.'; return; }
+    if(status===429){wbMsg.textContent='The door needs a moment. Your word is still here; wait before trying again.';return;}
+    if(status===503||status>=500){wbMsg.textContent='The online door is temporarily unavailable. Your word is still here; try later.';return;}
+    if (!j) { wbMsg.textContent = 'The door could not connect in time. Your word is still here; check your connection and try again.'; return; }
     if (j.error === 'slow_down') { wbMsg.textContent = 'Too many tries at once. Take a breath, then speak again.'; return; }
     if (j.ok && j.act === 'G') {
       // the Gift cover's word opens the Keeper's Gallery, never a door in here; bank its gift and stay put
       holdReward('G', j.rewardUrl);
       playThud(); shake(wordboxEl);
-      wbMsg.textContent = 'That is the cover’s word: it opens the Keeper’s Gallery, not this door. Its gift is banked.';
+      wbMsg.textContent='Your cover word opens the Gallery. Its gift is saved. ';const go=document.createElement('a');go.href='/vault?act=G&from=door&mode=painted';go.textContent='Go to the Gallery';wbMsg.append(go);
       return;
     }
     if (j.ok) {
       const act = j.act;
       holdReward(act, j.rewardUrl);
       if (window.psGuest) window.psGuest.note(j);   // a guest key vs a book word (guest-key.js)
-      if (!(j.room && j.room.id)) { try { sessionStorage.removeItem('ps_guest_room_v1'); } catch (e) {} }   // a book word ends any guest room for the next load
+      try{if(j.room&&j.room.id)sessionStorage.setItem('ps_guest_room_v1',JSON.stringify(j.room));else sessionStorage.removeItem('ps_guest_room_v1');}catch(e){}
+      if(j.room&&j.room.id&&(!GUEST||GUEST.id!==j.room.id)){closeWordbox();location.assign('/vault?mode=painted&from=door&act=I');return;}   // a book word ends any guest room for the next load
       if (act === 'IV') { fourthWord = word; try { if (j.carveToken) localStorage.setItem('ps_carve', j.carveToken); if (Array.isArray(j.lines) && j.lines.length) localStorage.setItem(LETTERS_KEY, JSON.stringify(j.lines)); } catch (e) {} }
       if (act !== DOORS[key].act) wbMsg.textContent = 'A true word — but for another door. I will open that one.';
       closeWordbox(); markDoor(act); stampVault(act); renderStrip();
@@ -823,21 +845,23 @@
   });
 
   /* ================= MINI-GAME 1 — THE KEEPER'S ROUND (library, lights out) ================= */
-  const round = { on: false, list: [], i: 0, t0: 0, timer: null, best: store.get('ps_round_best', null) };
-  function startRound() {
+  const round = { on: false, list: [], i: 0, t0: 0, calm:true,helped:false,limit:75,timer: null, best: store.get('ps_round_best', null) };
+  function inviteRound(){if(window.PSRoomExperience)window.PSRoomExperience.chooseRound(startRound);else startRound(true);}
+  function startRound(calm=true) {
     if (round.on) return;
     try { window.psEvent && window.psEvent('round.start'); } catch (e) {}
     const pool = ROOMS.II.hots.filter((h) => !h.page && h.act !== 'game' && h.act !== 'door');
-    round.list = pool.sort(() => Math.random() - 0.5).slice(0, 5); round.i = 0; round.on = true; round.t0 = performance.now();
+    round.list = pool.sort(() => Math.random() - 0.5).slice(0, 5); round.i=0;round.on=true;round.calm=calm;round.helped=false;round.limit=75;round.t0=performance.now()+2600;
     els.pv.classList.add('lights-out'); els.pvDark.hidden = false;
     if (COARSE) { const r = els.pvStage.getBoundingClientRect(); els.pvDark.style.setProperty('--lx', (r.width / 2) + 'px'); els.pvDark.style.setProperty('--ly', (r.height / 2) + 'px'); }
     caption('The Keeper’s Round. I will name five things. Find them in the dark — ' + (COARSE ? 'drag your finger to carry the light.' : 'your cursor carries the light.'), 5000);
     setTimeout(nextTarget, 2600);
     round.timer = setInterval(() => {
       if (!round.on) return;
-      const left = Math.max(0, 60 - (performance.now() - round.t0) / 1000);
-      els.pvVerb.textContent = (round.i < round.list.length ? 'Find: ' + round.list[round.i].label : '') + '   ·   ' + left.toFixed(0) + 's';
-      if (left <= 0) endRound(false);
+      if(document.hidden||document.querySelector('dialog[open]')){round.t0+=250;return;}
+      const left = Math.max(0, round.limit - (performance.now() - round.t0) / 1000);
+      els.pvVerb.textContent = (round.i < round.list.length ? 'Find: ' + round.list[round.i].label : '') + (round.calm?' · at your pace':' · '+left.toFixed(0)+'s');
+      if(!round.calm&&left<=0){if(!round.helped){round.helped=true;round.limit+=30;els.pvDark.style.opacity='.55';caption('Thirty more seconds, and a little extra light.',5000);}else endRound(false);}
     }, 250);
   }
   function nextTarget() {
@@ -854,13 +878,13 @@
   }
   function endRound(won) {
     round.on = false; clearInterval(round.timer);
-    els.pv.classList.remove('lights-out'); els.pvDark.hidden = true; els.pvVerb.textContent = '';
+    els.pv.classList.remove('lights-out'); els.pvDark.hidden = true;els.pvDark.style.opacity=''; els.pvVerb.textContent = '';
     if (won) {
       const secs = Math.round((performance.now() - round.t0) / 10) / 100;
-      if (!round.best || secs < round.best) { round.best = secs; store.set('ps_round_best', secs); }
-      const note = 'Five in ' + secs + 's' + (round.best === secs ? ' · best' : '');
+      if (!round.calm&&!round.helped&&(!round.best || secs < round.best)) { round.best = secs; store.set('ps_round_best', secs); }
+      const note = round.calm?'Five, at your own pace.':'Five in ' + secs + 's' + (round.best === secs ? ' · best' : '');
       try { window.psEvent && window.psEvent('round.solved', note); } catch (e) {}
-      awardTile('II', 'Five in ' + secs + ' seconds' + (round.best === secs ? ' — your best.' : ' (best ' + round.best + 's).'));
+      awardTile('II',round.calm?'Five, at your own pace.':round.helped?'Five, with a little help.':'Five in '+secs+' seconds.');
     } else { caption('The dark kept them that time. Rest your eyes, then try again.', 5000); try { window.psEvent && window.psEvent('round.fail'); } catch (e) {} }
   }
 
@@ -884,15 +908,15 @@
     G.innerHTML = `
       <div class="pv-card lock-card" role="dialog" aria-label="The Listening Lock">
         <div class="reward-kicker">THE LISTENING LOCK</div>
-        <p class="word-line">Three tumblers. Turn the dial and <em>listen</em> — the lock tells you when you are close. Hold still on the number and it will fall.</p>
+        <p class="word-line">Three tumblers. Turn the dial and <em>listen</em> — the lock tells you when you are close. Hold still on the number and it will fall. Approach the last number in the opposite direction to the second.</p>
         <div class="lock-dial-wrap">
           <div class="lock-dial" id="lockDial" tabindex="0" role="slider" aria-label="Combination dial, 0 to 39" aria-valuemin="0" aria-valuemax="39" aria-valuenow="0">
             <div class="ticks"></div><div class="num" id="lockNum">0</div><div class="mark"></div>
           </div>
           <div class="lock-tumblers" id="lockTumblers"><i></i><i></i><i></i></div>
         </div>
-        <p class="lock-help">Drag the dial, or use the arrow keys.</p>
-        <p class="lock-msg" id="lockMsg"></p>
+        <div class="dial-steps"><button type="button" id="lockDown" class="dial-step" aria-label="Turn down one number">◀</button><p id="lockHeat" class="lock-heat" role="status" aria-live="polite">Cold</p><button type="button" id="lockUp" class="dial-step" aria-label="Turn up one number">▶</button></div><p class="lock-help">Drag the dial, tap the arrows, or use keyboard arrow keys.</p>
+        <p class="lock-msg" id="lockMsg" aria-live="polite"></p>
         <button type="button" class="ghost-btn" id="lockBack">Step back</button>
       </div>`;
     G.hidden = false;
@@ -901,26 +925,27 @@
     // and every listener, the renderer and the focus landed on an element nobody could see.
     const el = (id) => G.querySelector('#' + id);
     clearTimeout(lock.holdT); lock.holdT = null;   // a hold timer from an earlier open must never fall a fresh lock
-    lock.on = true; lock.i = 0; lock.pos = 0; lock.dragging = false; lock.lastAngle = 0;
+    lock.on = true; lock.i = 0; lock.pos = 0;lock.dir=0;lock.dir2=0; lock.dragging = false; lock.lastAngle = 0;
     lock.targets = [];
-    while (lock.targets.length < 3) { const n = Math.floor(Math.random() * 40); if (lock.targets.every((t) => Math.min(Math.abs(t - n), 40 - Math.abs(t - n)) > 6)) lock.targets.push(n); }
+    while (lock.targets.length < 3) { const n = Math.floor(Math.random() * 40); if(n!==0&&lock.targets.filter((t) => Math.min(Math.abs(t - n), 40 - Math.abs(t - n)) > 6).length===lock.targets.length) lock.targets.push(n); }
     const dial = el('lockDial');
     const render = () => { dial.style.setProperty('--rot', (-lock.pos * 9) + 'deg'); el('lockNum').textContent = lock.pos; dial.setAttribute('aria-valuenow', lock.pos); };
     const dist = () => { const t = lock.targets[lock.i]; const d = Math.abs(t - lock.pos); return Math.min(d, 40 - d); };
     const step = (dir) => {
       if (!lock.on || generation !== lockGeneration || G.hidden || !G.contains(dial)) return;
-      lock.pos = (lock.pos + dir + 40) % 40; render();
-      const d = dist(), near = Math.max(0, 1 - d / 10);
+      lock.pos = (lock.pos + dir + 40) % 40;lock.dir=dir; render();
+      const d=dist(),contrary=lock.i===2&&lock.dir!==0&&lock.dir===lock.dir2,near=contrary?0:Math.max(0,1-d/10);
+      el('lockHeat').textContent=contrary?'Turn the other way':d>=10?'Cold':d>=5?'Warmer':d>=2?'Close':'Right there. Hold still';
       playTick(0.15 + near * 0.85, 1400 + near * 1600);
-      dial.style.setProperty('--shake', (near > 0.55 ? (near - 0.55) * 8 : 0) + 'px');
+      dial.style.setProperty('--shake', (!(typeof REDUCED!=='undefined'&&REDUCED)&&near > 0.55 ? (near - 0.55) * 8 : 0) + 'px');
       clearTimeout(lock.holdT);
-      if (d === 0) lock.holdT = setTimeout(fall, 700);
+      if (d === 0&&!contrary) lock.holdT = setTimeout(fall, 700);
     };
     const fall = () => {
       if (!lock.on || generation !== lockGeneration || G.hidden || !G.contains(dial)) return;
       playThud(120, 45, 0.6, 0.5); playChime(lock.i + 1);
       el('lockTumblers').children[lock.i].classList.add('fell');
-      lock.i++;
+      if(lock.i===1)lock.dir2=lock.dir;lock.i++;
       el('lockMsg').textContent = ['One.', 'Two.', ''][lock.i - 1] || '';
       if (lock.i >= 3) {
         lock.on = false; el('lockMsg').textContent = 'The last tumbler falls.';
@@ -949,6 +974,7 @@
     const up = () => { lock.dragging = false; };
     dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
     dial.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { step(-1); e.preventDefault(); } });
+    el('lockUp').addEventListener('click',()=>step(1));el('lockDown').addEventListener('click',()=>step(-1));
     el('lockBack').addEventListener('click', () => { invalidateLock(); G.hidden = true; });
     render(); setTimeout(() => { if (generation === lockGeneration && !G.hidden && G.contains(dial)) dial.focus(); }, 80);
     caption('Three tumblers. Turn the dial and listen.', 5000);
@@ -1169,10 +1195,11 @@
     // hotspot clicks during the Round are picks, not actions
     els.pvHots.addEventListener('click', (e) => { const b = e.target.closest('.pv-hot'); if (b && round.on) { e.stopImmediatePropagation(); roundPick(b.dataset.id); } }, true);
     addEventListener('resize', sizeRoom);
-    addEventListener('keydown', (e) => { if (e.key === 'h' || e.key === 'H') { if (!wordboxEl.hidden || !carveboxEl.hidden) return; els.pvReveal.click(); } });
+    addEventListener('keydown', (e) => { if (e.key === 'h' || e.key === 'H') { if (document.querySelector('dialog[open]')||!wordboxEl.hidden || !carveboxEl.hidden) return; els.pvReveal.click(); } });
     sizeRoom();
     // slow idle pan on portrait screens, so the room breathes even untouched
-    if (!REDUCED) (function idle() { if (panMax > 8 && !drag) { autoPan = Math.sin(performance.now() / 9000) * panMax * 0.7; setPan(autoPan); } requestAnimationFrame(idle); })();
+    if (!REDUCED) (function idle() { if (!document.querySelector('dialog[open]')&&panMax > 8 && !drag) { autoPan = Math.sin(performance.now() / 9000) * panMax * 0.7; setPan(autoPan); } requestAnimationFrame(idle); })();
+    window.addEventListener('keydown',e=>{if(e.key==='Escape')closePaintedDesk();});
     window.__painted = { enterRoom, openReward, openWordbox, startRound, openLock, awardTile, openPage, get room() { return room; }, ROOMS,
       get lock() { return lock; }, get round() { return round; }, endRound };   // QA hooks + the page guard's hook
     // A tiny session-depth summary — sent once on tab hide via sendBeacon so it survives

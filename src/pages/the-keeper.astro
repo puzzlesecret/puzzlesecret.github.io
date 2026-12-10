@@ -11,7 +11,7 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
       <p class="eyebrow">The Keeper</p>
       <h1>The Keeper's Story</h1>
       <p class="lede">A man set two hundred grids and hid a second puzzle inside them. He does not give his name. What he gives, he gives in pages, and only to the ones who look.</p>
-      <p class="hero-buy">The pages begin in a paperback: <em>Sudoku with a Secret, Volume 1</em>, $14.99. <a href={AMAZON_URL} target="_blank" rel="noopener">Get the book on Amazon <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a> <span class="dot" aria-hidden="true">·</span> Already have it? <a href="/">Speak your first word at the door <span aria-hidden="true">→</span></a></p>
+      <p class="hero-buy">The pages begin in a paperback: <em>Sudoku with a Secret, Volume 1</em>, $14.99. <a href={AMAZON_URL} target="_blank" rel="noopener">Get the book on Amazon <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a> <span class="dot" aria-hidden="true">·</span> Already have a word? <a href="/start">Speak your first word at the door <span aria-hidden="true">→</span></a></p>
       <p class="hero-buy"><a href="/the-keeper/dispatch/">Read the Keeper's Letters, his story told a chapter at a time <span aria-hidden="true">→</span></a></p>
       <p class="hero-held" id="heroHeld" hidden><a href="#pages">You hold <b id="heroCount">0</b> of his nine pages <span aria-hidden="true">↓</span></a></p>
     </div>
@@ -35,8 +35,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
 
         <!-- a stranger sees one card, not eight locked slips -->
         <div class="k-stranger" id="strangerCard">
-          <p>Eight more pages lie about his vault, on the floor, where nobody looks. They are found, not bought, and the first room is open to anyone who knocks.</p>
-          <p class="k-links"><a class="k-go" href="/vault">Go and look <span aria-hidden="true">→</span></a></p>
+          <p>Eight more pages lie about his vault, on the floor, where nobody looks. They are found, not bought, and a word from a book or a free guest puzzle opens the first room.</p>
+          <p class="k-links"><a class="k-go" href="/start">I have a word <span aria-hidden="true">→</span></a> · <a href="/daily/">Try a free puzzle</a></p>
         </div>
 
         <ol class="k-pages" id="pagesList" hidden>
@@ -85,7 +85,7 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
           <h2>About Dan Herlehy</h2>
           <p class="tag-line">Creator &amp; Author of <em>Sudoku with a Secret</em></p>
           <p>Dan Herlehy created <em>PuzzleSecret</em> to combine the timeless joy of classic paper-and-pencil Sudoku with the thrilling discovery of an escape room or treasure hunt.</p>
-          <p>Instead of superficial gimmicks or low-quality AI grids, every puzzle in <em>Sudoku with a Secret</em> is an honest, hand-graded Sudoku puzzle. The secret cipher mechanics are built seamlessly into the book's structure—meaning solving the book unlocks a living digital vault of bonus puzzles and rewards.</p>
+          <p>Each puzzle in <em>Sudoku with a Secret</em> is an honest, hand-graded Sudoku puzzle. The secret cipher mechanics are built seamlessly into the book's structure—meaning solving the book unlocks a living digital vault of bonus puzzles and rewards.</p>
           <div class="bio-actions">
             <a href={AMAZON_URL} target="_blank" rel="noopener" class="btn-amz">Get the book on Amazon <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
           </div>
@@ -94,8 +94,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
 
       <!-- Series Roadmap Timeline -->
       <div class="timeline-section">
-        <h2>The 5-Volume Series Roadmap</h2>
-        <p class="t-sub">Five books. Five distinct glowing seams. Five unique secret mechanics.</p>
+        <h2>Books still to come</h2>
+        <p class="t-sub">The current books stand on their own. The later volumes below are planned; their final puzzles and release dates are not announced.</p>
 
         <div class="timeline">
           <div class="t-item active">
@@ -111,8 +111,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
             <div class="t-rn" style="color:var(--v2)">VOL. II</div>
             <div class="t-content">
               <h3>The Corsair's Chart</h3>
-              <p>Pirate cipher maps, buried coordinates, and sea-shanty word grids.</p>
-              <span class="t-tag">In Writing</span>
+              <p>A chart, its missing pieces, and a place the Keeper has not explained.</p>
+              <span class="t-tag">Planned</span>
             </div>
           </div>
 
@@ -120,8 +120,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
             <div class="t-rn" style="color:var(--v3)">VOL. III</div>
             <div class="t-content">
               <h3>The Lost Love Letters</h3>
-              <p>Victorian wax-sealed cipher correspondence and hidden messages.</p>
-              <span class="t-tag">Concept</span>
+              <p>Letters tied with a faded ribbon, waiting to be read.</p>
+              <span class="t-tag">Planned</span>
             </div>
           </div>
 
@@ -129,8 +129,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
             <div class="t-rn" style="color:var(--v4)">VOL. IV</div>
             <div class="t-content">
               <h3>The Silent Signal</h3>
-              <p>Cold-war bunker telegraph codes and frequency-shift Sudokus.</p>
-              <span class="t-tag">Concept</span>
+              <p>A notebook of numbers and a signal not yet understood.</p>
+              <span class="t-tag">Planned</span>
             </div>
           </div>
 
@@ -138,8 +138,8 @@ const PAGE_NOS = [2, 3, 4, 5, 6, 7, 8, 9];
             <div class="t-rn" style="color:var(--v5)">VOL. V</div>
             <div class="t-content">
               <h3>The Hollow Oak</h3>
-              <p>Ancient druidic runic wheel ciphers and botanical puzzle maps.</p>
-              <span class="t-tag">Concept</span>
+              <p>Notches copied from a standing stone, and the question they leave behind.</p>
+              <span class="t-tag">Planned</span>
             </div>
           </div>
         </div>

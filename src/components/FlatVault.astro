@@ -32,7 +32,7 @@
     <div class="pv-title" id="pvTitle">THE KEEPER'S VAULTS</div>
     <div class="pv-tools">
       <button type="button" id="pvReveal" class="pv-chip" aria-pressed="false" title="Show everything that can be touched (H)">✦ <span>show</span></button>
-      <a class="pv-chip" id="pv3d" href="/vault?mode=3d" title="Walk the same vaults in 3D">walk it in 3D</a>
+      <a class="pv-chip" id="pv3d" href="/vault?mode=3d" title="Walk the same vaults in 3D">3D view</a>
       <button type="button" id="pvMute" aria-label="Sound on/off" aria-pressed="false">🔊</button>
     </div>
     <div class="pv-strip" id="pvStrip"></div>
@@ -105,6 +105,7 @@
   /* the snuffed candle: a smudge of dark over the painted flame */
   .pv-hot.out::after { content: ''; position: absolute; left: 30%; top: -2%; width: 40%; height: 44%; border-radius: 45%; background: #1a1108; box-shadow: 0 0 7px 4px #1a1108; }
 
+  .pv-back{min-height:44px;display:flex;align-items:center;font-size:12px}.pv-pass{min-height:44px;display:flex;align-items:center}.pv-hot{min-width:32px;min-height:32px}
   /* HUD */
   .pv-hud { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
   .pv-hud > * { pointer-events: auto; }
@@ -112,11 +113,11 @@
   .pv-back:hover { color: var(--gold, #f6b23c); }
   .pv-title { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-family: Cinzel, serif; font-size: 11px; letter-spacing: .32em; color: var(--gold, #f6b23c); white-space: nowrap; text-shadow: 0 1px 8px #000; pointer-events: none; }
   .pv-tools { position: absolute; top: 8px; right: 12px; display: flex; gap: 8px; align-items: center; }
-  .pv-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(246,178,60,.3); background: rgba(14,10,6,.7); color: rgba(232,213,174,.8); font-family: Cinzel, serif; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; cursor: pointer; backdrop-filter: blur(4px); transition: color .2s, border-color .2s; }
+  .pv-chip { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(246,178,60,.3); background: rgba(14,10,6,.7); color: rgba(232,213,174,.8); font-family: Cinzel, serif; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; cursor: pointer; backdrop-filter: blur(4px); transition: color .2s, border-color .2s; }
   .pv-chip:hover, .pv-chip[aria-pressed="true"] { color: var(--gold, #f6b23c); border-color: rgba(246,178,60,.6); }
-  #pvMute { background: none; border: 1px solid rgba(246,178,60,.3); border-radius: 50%; width: 34px; height: 34px; color: var(--parchment, #e8d5ae); font-size: 14px; cursor: pointer; }
+  #pvMute { background: none; border: 1px solid rgba(246,178,60,.3); border-radius: 50%; width: 44px; height: 44px; color: var(--parchment, #e8d5ae); font-size: 14px; cursor: pointer; }
   .pv-strip { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; align-items: center; }
-  .pv-rn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(246,178,60,.35); background: rgba(14,10,6,.75); color: rgba(232,213,174,.5); font-family: Cinzel, serif; font-size: 12px; cursor: pointer; transition: all .25s; }
+  .pv-rn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(246,178,60,.35); background: rgba(14,10,6,.75); color: rgba(232,213,174,.5); font-family: Cinzel, serif; font-size: 12px; cursor: pointer; transition: all .25s; }
   .pv-rn.open { color: var(--gold, #f6b23c); border-color: rgba(246,178,60,.7); }
   .pv-rn.here { background: linear-gradient(180deg, #ffd37a, #d99a2b); color: #1a1206; border-color: #ffd37a; box-shadow: 0 0 16px rgba(246,178,60,.4); }
   .pv-rn.sealed { border-style: dashed; }
@@ -239,7 +240,7 @@
     .pv-title { font-size: 9px; letter-spacing: .2em; top: 50px; max-width: 80vw; white-space: normal; text-align: center; }
     .pv-hint { top: 84px; }
     .pv-chip span { display: none; }
-    #pv3d { display: none; }
+    #pv3d { display: inline-flex; }
     .pv-cap { padding: 14px 16px 68px; }
     .pv-verb { bottom: 126px; font-size: 11px; }
     .pv-strip { bottom: 12px; }
@@ -298,6 +299,7 @@
     .gallery-cabin[data-passage] { background-size: auto max(56dvh, 320px); }
     .gallery-cabin[data-passage]:not([data-passage="hatch"]) { background-size:cover; background-position:center; }
   }
+.pv-back{font-size:12px;min-height:44px}.pv-chip{min-height:44px}#pvMute{min-width:44px;min-height:44px}
 </style>
 
 <script is:inline>

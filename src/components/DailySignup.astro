@@ -28,10 +28,11 @@ const uid = `ds-${from}`;
   <p class="ds-text">{text}</p>
   <form class="ds-form" data-ds-from={from}>
     <input type="email" class="ds-email" placeholder="Your email address" required autocomplete="email" aria-label="Email address" />
+    <label class="ds-age"><input type="checkbox" class="ds-agebox" required /> <span>I am 13 years of age or older.</span></label>
     <button type="submit" class="ds-btn">{button}</button>
   </form>
-  <label class="ds-age"><input type="checkbox" class="ds-agebox" /> <span>I am 13 years of age or older.</span></label>
-  <p class="ds-msg" role="status" aria-live="polite"></p>
+  <p class="ds-msg" role="status" aria-live="polite" aria-atomic="true"></p>
+  <p class="ds-next" hidden><a href="/daily/">Try a free puzzle now</a></p>
   <p class="ds-fine">We only keep your address to send the Dispatch. <a href="/privacy">Privacy</a>.</p>
 </aside>
 
@@ -43,6 +44,7 @@ const uid = `ds-${from}`;
     const input = form.querySelector<HTMLInputElement>('.ds-email');
     const age = box?.querySelector<HTMLInputElement>('.ds-agebox');
     const msg = box?.querySelector('.ds-msg');
+    const next = box?.querySelector<HTMLElement>('.ds-next');
     const btn = form.querySelector('button');
     const from = form.dataset.dsFrom || 'newsletter';
     const say = (t: string) => { if (msg) msg.textContent = t; };
@@ -51,15 +53,16 @@ const uid = `ds-${from}`;
       const email = (input?.value || '').trim();
       if (!email) return;
       if (!age?.checked) { say('Please confirm you are 13 or older first.'); return; }
+      if (next) next.hidden = true;
       if (btn) btn.disabled = true;
       say('Sending…');
       try {
-        const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, from }) });
+        const res = await fetch('/api/subscribe', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, from }) });
         const data = await res.json().catch(() => ({}));
-        if (data.ok) { say('You are on the list. Watch for the Dispatch.'); if (input) input.value = ''; }
+        if (res.ok && data.ok === true) { say(data.state === 'already_recorded' ? 'This address is already recorded. If you previously unsubscribed, contact hello@puzzlesecret.com to rejoin.' : 'You joined the list. Watch for the Dispatch.'); if (next) next.hidden = false; if (input) input.value = ''; }
         else if (data.reason === 'bad_email') say('That address does not look right. Check it and try again.');
         else if (data.reason === 'slow_down') say('Too many tries. Wait a moment and try again.');
-        else say('That did not go through just now. Please try again later.');
+        else say('We could not confirm your subscription just now. Please try again later.');
       } catch { say('Could not connect. Check your connection and try again.'); }
       finally { if (btn) btn.disabled = false; }
     });
@@ -73,13 +76,14 @@ const uid = `ds-${from}`;
   .ds-title { margin: 6px 0 6px; font-family: var(--display, Cinzel, serif); font-size: clamp(20px, 4vw, 26px); color: var(--ivory, #f3ead8); }
   .ds-compact .ds-title { font-size: clamp(17px, 3.6vw, 21px); }
   .ds-text { margin: 0 0 14px; color: var(--ash, #c9bfae); }
-  .ds-form { display: flex; gap: 10px; max-width: 480px; margin: 0 auto 10px; }
+  .ds-form { display: grid; gap: 10px; max-width: 480px; margin: 0 auto 10px; }
   .ds-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid rgba(185,143,82,.4); border-radius: 8px; background: rgba(10,10,12,.8); color: var(--gold-hi, #ffd37a); font-size: 16px; }
   .ds-btn { padding: 12px 18px; min-height: 44px; background: linear-gradient(180deg, var(--gold-hi, #ffd37a), var(--gold, #f6b23c)); color: #1a1206; font-family: var(--display, Cinzel, serif); font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; }
-  .ds-age { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--gold-hi, #ffd37a); cursor: pointer; }
+  .ds-age { display: inline-flex; justify-content: center; gap: 8px; align-items: center; font-size: 13.5px; color: var(--gold-hi, #ffd37a); cursor: pointer; }
   .ds-age input { width: 16px; height: 16px; accent-color: var(--gold, #f6b23c); }
   .ds-msg { min-height: 20px; margin: 8px 0 0; color: var(--gold-hi, #ffd37a); font-style: italic; }
   .ds-fine { margin: 6px 0 0; font-size: 12.5px; color: var(--ash, #c9bfae); }
+  .ds-next a { color: var(--gold-hi, #ffd37a); }
   .ds-fine a { color: var(--gold, #f6b23c); }
   @media (max-width: 560px) { .ds-form { flex-direction: column; } }
   @media print { .ds { display: none; } }

@@ -66,6 +66,7 @@ export async function POST({ request, clientAddress }) {
   try {
     const res = await fetch(WEBHOOK, {
       method: 'POST',
+      signal: AbortSignal.timeout(12000),
       headers: {
         'content-type': 'application/json',
         ...(AUTH ? { authorization: AUTH } : {}),
@@ -73,7 +74,13 @@ export async function POST({ request, clientAddress }) {
       body: JSON.stringify({ email, source: where.source, ts: new Date().toISOString() }),
     });
     if (!res.ok) return json({ ok: false, reason: 'provider_error' }, 502);
-    { const at = email.indexOf('@'); await notify(`\u2709\uFE0F ${email[0]}***${email.slice(at)} joined the dispatch${where.said}`); } return json({ ok: true });
+    const result = await res.json().catch(() => null);
+    if (!result || result.ok !== true) return json({ ok: false, reason: result?.reason === 'bad_email' ? 'bad_email' : 'provider_error' }, result?.reason === 'bad_email' ? 400 : 502);
+    // A duplicate does not prove that an earlier opt-out was reversed by the provider.
+    if (result.duplicate === true) return json({ ok: true, state: 'already_recorded' });
+    const at = email.indexOf('@');
+    try { await notify(`\u2709\uFE0F ${email[0]}***${email.slice(at)} joined the dispatch${where.said}`); } catch (_) { /* A notification failure cannot undo a confirmed provider result. */ }
+    return json({ ok: true, state: 'joined' });
   } catch {
     return json({ ok: false, reason: 'provider_error' }, 502);
   }

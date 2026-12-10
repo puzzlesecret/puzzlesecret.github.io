@@ -10,6 +10,8 @@
 import Layout from '../layouts/Layout.astro';
 
 export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('referrer-policy', 'no-referrer');
 
 const q = Astro.url.searchParams;
 const token = (q.get('t') || '').trim().slice(0, 200);
@@ -19,7 +21,7 @@ const DONE = 'Your address has been struck from the register. No further Dispatc
 const ERR = 'The register could not be reached just now. Please press the button once more.';
 const ASK = 'Press the button below and your address is struck from the Keeper’s register. Nothing else to fill in.';
 const NOTOKEN = 'That link is missing its token. Reply to any Dispatch with the word “unsubscribe” and it will be handled by hand.';
-const status = state === 'done' ? DONE : state === 'error' ? ERR : token ? ASK : NOTOKEN;
+const status = state === 'done' ? DONE : state === 'error' && token ? ERR : token ? ASK : NOTOKEN;
 const showButton = state !== 'done' && !!token;
 ---
 
@@ -34,7 +36,7 @@ const showButton = state !== 'done' && !!token;
         <div class="seal-mark">✦</div>
         <h1>The Keeper's Dispatch</h1>
 
-        <p class="status" id="status" data-state={state}>{status}</p>
+        <p class="status" id="status" data-state={state} role="status" aria-live="polite">{status}</p>
 
         {showButton && (
           <form method="POST" action="/api/unsubscribe" class="unsub-form" id="unsubForm">
@@ -67,11 +69,12 @@ const showButton = state !== 'done' && !!token;
       try {
         const res = await fetch('/api/unsubscribe', {
           method: 'POST',
+          signal: AbortSignal.timeout(15000),
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ t }),
         });
         const data = await res.json().catch(() => ({}));
-        if (data && data.ok) {
+        if (res.ok && data && data.ok === true) {
           el.dataset.state = 'done';
           el.textContent = 'Your address has been struck from the register. No further Dispatch will reach you.';
           form.hidden = true;

@@ -28,7 +28,13 @@ import Analytics from '@vercel/analytics/astro';
         var dev = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
         if (dev && (q.has('cam') || q.has('open') || q.has('panel'))) return;
         var has = function (k) { var v = JSON.parse(localStorage.getItem(k) || '{}'); return !!v && typeof v === 'object' && Object.keys(v).length > 0; };
-        if (has('ps_rewards_v1') || has('ps_vaults_v1')) return;
+        // A short-lived visit handoff recovers readable storage whose writes failed.
+        try {
+          var visit = JSON.parse(sessionStorage.getItem('ps_visit_access_v1') || 'null');
+          var u = visit && new URL(visit.rewardUrl, location.origin);
+          if (visit && ['I','II','III','G'].includes(visit.act) && Number.isFinite(visit.ts) && Date.now()-visit.ts >= 0 && Date.now()-visit.ts < 1800000 && u.origin===location.origin && u.pathname==='/api/reward' && u.searchParams.get('act')===visit.act && /^[a-f0-9]{40}$/.test(u.searchParams.get('t') || '')) {globalThis.__psVisitAccess=visit;if(visit.room&&visit.room.id){try{sessionStorage.setItem('ps_guest_room_v1',JSON.stringify(visit.room));}catch(e){}}}
+        } catch (e) {}
+        if (has('ps_rewards_v1') || has('ps_vaults_v1') || globalThis.__psVisitAccess) return;
         // Keep where they came from: the front door's arrive line reads this instead of our own vault.
         try { if (!sessionStorage.getItem('ps_arrived')) sessionStorage.setItem('ps_ref', document.referrer || ''); } catch (e) {}
         // A no-word arrival on the door hand-off address (/vault?from=door&act=I) can only have come from a link that
@@ -82,6 +88,7 @@ import Analytics from '@vercel/analytics/astro';
             catch (e) { broken = true; return {}; }
           };
           var r = record('ps_rewards_v1'), v = record('ps_vaults_v1');
+          if(window.__psVisitAccess)r[window.__psVisitAccess.act]=window.__psVisitAccess.rewardUrl;
           var book = ['I', 'II', 'III', 'IV'].some(function (a) { return r[a] || v[a]; });
           window.__psGalleryGift = !!r.G;
           gallery = requested ? !!(book || r.G || v.G || broken) : !!r.G && !book;
@@ -91,7 +98,7 @@ import Analytics from '@vercel/analytics/astro';
           // Keep the guest's identity for a later study visit; Gallery engines ignore it here.
           document.title = "The Keeper's Gallery · PuzzleSecret";
           var rn = document.getElementById('roomName'); if (rn) rn.textContent = "THE KEEPER'S GALLERY";
-          var mc = document.getElementById('modeChip'); if (mc) mc.hidden = true;
+          var mc = document.getElementById('modeChip'); if (mc) mc.textContent = 'illustrated view';
           var st = document.createElement('style'); st.textContent = '#gate2d{display:none!important}'; document.head.appendChild(st);   // the painted switch on the gate (built later in the page)
       })();
     </script>
@@ -113,7 +120,7 @@ import Analytics from '@vercel/analytics/astro';
           var g = JSON.parse(sessionStorage.getItem('ps_guest_room_v1') || 'null');
           var home = g && /^\/[a-z0-9\-]{1,40}$/.test(String(g.home || '')) ? g.home : '';
           if (!home || window.__psGallery) return;
-          var mc = document.getElementById('modeChip'); if (mc) mc.hidden = true;
+          var mc = document.getElementById('modeChip'); if (mc) mc.textContent = 'illustrated view';
           if (g.id === 'pinpoint') {
             document.title = "The Keeper's Study · GCBYBY3";
             var br = document.getElementById('brand'); if (br && br.firstChild && br.firstChild.nodeType === 3) br.firstChild.nodeValue = 'PINPOINT PUZZLER · ';
@@ -269,7 +276,7 @@ import Analytics from '@vercel/analytics/astro';
   <div id="lockbox" hidden>
     <div class="reward-card lock-card" role="dialog" aria-modal="true" aria-labelledby="lbKicker">
       <div class="reward-kicker" id="lbKicker">THE LISTENING LOCK</div>
-      <p class="word-line lb-line">Three tumblers. Turn the dial and <em>listen</em>: the lock ticks louder and glows warmer as you near the number. Hold still on it and the tumbler falls.</p>
+      <p class="word-line lb-line">Three tumblers. Turn the dial and <em>listen</em>: the lock ticks louder and glows warmer as you near the number. Hold still on it and the tumbler falls. Approach the last number in the opposite direction to the second.</p>
       <div class="lock-dial-wrap">
         <div class="lock-shake" id="lockShake">
           <div class="lock-dial" id="lockDial" tabindex="0" role="slider" aria-label="Combination dial, 0 to 39" aria-valuemin="0" aria-valuemax="39" aria-valuenow="0">
@@ -348,6 +355,7 @@ import Analytics from '@vercel/analytics/astro';
       <p class="word-line" id="wbLine">Say the word.</p>
       <label class="word-label" for="wbInput">Your decoded word</label>
       <p id="wbHint" class="word-hint" data-default-hint="Use the word from your book or cover. Either edition belongs here." data-fourth-hint="The answer to this lock is found only in the original Volume 1: Crack the Keeper’s Vault. It is not included in the Large Print Gift Edition." data-fourth-book-label="Volume 1: Crack the Keeper’s Vault" data-fourth-book-url="https://www.amazon.com/dp/B0HB9K8PXC">Use the word from your book or cover. Either edition belongs here.</p>
+      <p class="word-line">Submitting a word may send an activity note to the author. <a href="/privacy">Privacy</a> · <a href="/start#choose-book">Help with my book</a></p>
       <input id="wbInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" aria-describedby="wbHint wbMsg" />
       <div class="word-actions">
         <button id="speakBtn" class="ghost-btn" type="button" aria-pressed="false" aria-describedby="wbMicStatus">🎙 <span data-mic-label>Use microphone</span></button>
@@ -368,6 +376,7 @@ import Analytics from '@vercel/analytics/astro';
              spellcheck="false" maxlength="3" placeholder="your initials"
              aria-label="Your initials, two or three letters" />
       <label class="cb-age"><input type="checkbox" id="cbAge" /> <span>I am 13 or older.</span></label>
+      <p class="word-line">Signing is optional. Your initials will be visible to other visitors on this wall. <a href="/privacy">Privacy</a></p>
       <div class="word-actions">
         <button id="cbSubmit" class="gold-btn">Carve it</button>
         <button id="cbCancel" class="ghost-btn">Step back</button>
@@ -439,7 +448,7 @@ import Analytics from '@vercel/analytics/astro';
       var seen = function () { try { return sessionStorage.getItem('ps_farewell_v1') === '1'; } catch (e) { return true; } };
       // Returns true when the card was shown (the caller then stays put); false means "just leave".
       window.__vaultFarewell = function (href) {
-        if (window.__psGallery || guest() || seen()) return false;
+        if (window.__psGallery || guest() || seen() || String(href || '').indexOf('/vault') === 0) return false;
         try { sessionStorage.setItem('ps_farewell_v1', '1'); } catch (e) {}
         go.href = href || '/';
         go.textContent = go.getAttribute('href').indexOf('/vault?act=G') === 0 ? 'Continue to the Gallery' : 'Continue to the landing';
@@ -478,6 +487,7 @@ import Analytics from '@vercel/analytics/astro';
       background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(8,3,0,0.5) 100%);
     }
 
+    .room-load-error{position:fixed;inset:12vh 5vw auto;z-index:500;background:#21170d;color:#f3e4ca;padding:24px;border:1px solid #c9973f;max-width:640px;margin:auto}.room-load-error a,.room-load-error button{display:inline-block;margin:12px;padding:12px;min-height:44px;color:inherit;background:#332512;border:1px solid #c9973f}
     /* ---- HUD ---- */
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
     #brand {
@@ -887,7 +897,9 @@ import Analytics from '@vercel/analytics/astro';
       #studyCount.gpsr { top: 72px; font-size: 11px; gap: 7px; padding: 6px 10px 6px 8px; max-width: 94vw; white-space: normal; flex-wrap: wrap; justify-content: center; }
       #modeChip { right: 52px; top: 10px; font-size: 9px; padding: 7px 9px; }
     }
-  </style>
+      #muteBtn{min-width:44px;min-height:44px}#backlink,#modeChip{min-height:44px;display:inline-flex;align-items:center;font-size:12px}
+    @media(max-width:600px){#brand{top:62px;font-size:10px}#hint{top:88px}#modeChip{right:66px;max-width:136px;text-align:center;letter-spacing:.04em}#backlink{left:5px;letter-spacing:.03em}}
+</style>
 
   <style is:global>
     /* One predictable exit, outside scrolling/animated cards and torn-paper clipping. */
@@ -1058,7 +1070,15 @@ import Analytics from '@vercel/analytics/astro';
   <script>
     // Mode is decided synchronously by FlatVault's inline script (window.__flatMode). The 3D
     // crawl is a dynamic import so the painted vault never pays for three.js.
-    if (!window.__flatMode) import('../scripts/vault3d.js');
+    import '../scripts/room-experience.js';
+    if (!window.__flatMode) import('../scripts/vault3d.js').catch(() => {
+      const panel = document.createElement('section'); panel.className='room-load-error'; panel.setAttribute('role','alert');
+      const title=document.createElement('h1');title.textContent='The room could not load';
+      const copy=document.createElement('p');copy.textContent='Your saved progress is still here. Try the illustrated room, or reload when your connection is ready.';
+      const link=document.createElement('a'); const u=new URL(location.href);u.searchParams.set('mode','painted');u.searchParams.set('flat','1');link.href=u.pathname+u.search;link.textContent='Open illustrated room';
+      const retry=document.createElement('button');retry.textContent='Reload room';retry.addEventListener('click',()=>location.reload());
+      panel.append(title,copy,link,retry);document.body.append(panel);link.focus();
+    });
     else if (window.__psGallery) import('../scripts/gallery-collection-painted.js');
   </script>
   <Analytics />

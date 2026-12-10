@@ -31,11 +31,23 @@ const BOOK_LD = {
     "url": "https://www.amazon.com/dp/B0HB9K8PXC"
   }
 };
+const GIFT_BOOK_LD = {
+  "@context": "https://schema.org", "@type": "Book", "@id": "https://puzzlesecret.com/#book-gift",
+  "name": "Sudoku with a Secret: Large Print Gift Edition: 75 Puzzles to the Keeper’s Vault",
+  "bookFormat": "https://schema.org/Paperback", "isbn": "9798144025348", "inLanguage": "en",
+  "author": { "@type": "Person", "name": "Dan Herlehy" },
+  "publisher": { "@type": "Organization", "name": "PuzzleSecret" },
+  "image": "https://puzzlesecret.com/art/cover-v1-gift-01.webp",
+  "description": "75 different large-print Sudoku puzzles,25 easy,25 medium and25 hard, with their own story and printed solutions. Three book acts open rooms I–III; the cover puzzle opens the Keeper’s Gallery.",
+  "url": "https://puzzlesecret.com/shop#gift-edition",
+  "offers": { "@type": "Offer", "price": "9.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://www.amazon.com/dp/B0HSWKHV4Z" }
+};
 ---
 
 <Layout title="The Keeper's Commissary · PuzzleSecret Shop" description="Buy Sudoku with a Secret on Amazon: Volume 1, a $14.99 paperback sudoku book with an escape room hidden inside, or the $9.99 Large Print Gift Edition with 75 puzzles of its own.">
   <main class="page-shop">
     <script type="application/ld+json" set:html={JSON.stringify(BOOK_LD)} />
+    <script type="application/ld+json" set:html={JSON.stringify(GIFT_BOOK_LD)} />
     <div class="shop-hero">
       <p class="eyebrow">The Commissary</p>
       <h1>Books &amp; Vault Rewards</h1>

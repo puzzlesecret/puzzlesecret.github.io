@@ -14,7 +14,7 @@
     },
     {
       "source": "/sudoku",
-      "destination": "/",
+      "destination": "/start?book=v1-original",
       "permanent": true
     },
     {

@@ -263,28 +263,29 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
     function award(id) { const fresh=!earned.has(id);earned.add(id);save();if(fresh){pendingReveal.add(id);ctx.showCaption('New keepsake: '+TITLES[id]+'.',5500);onCollectionChange?.(earned.size);}return fresh; }
     const NOTES = { steam: 'A ship is engraved in the glass. A small clock is scratched beside it. The glass hid the drawing until the steam reached it.', clock: 'There is a note on the back of the case. Its writing runs the other way. A hand mirror rests by the chart.', mirror: NOTE, frame: COURSE, chart: 'A programme slip in the table reads: Evening programme · Dial 740.', radio: 'A slow 1940s-style big-band performance fills the receiver. Your station is marked; you can stop or replay it whenever you like.' };
     const collectorCabinet=buildCollectorCabinet({getEarned:()=>[...earned],mergeEarned:ids=>{let count=0;for(const id of ids)if(IDS.includes(id)&&!earned.has(id)){earned.add(id);count++;}const saved=save();return {count,saved};},openCard:prize,explore:id=>open(id),close,shell,dialog,getStorageStatus:()=>storageOK,getExtras:collectionExtras,onChange:onCollectionChange});
-    async function download(id,status,control){if(!earned.has(id))return;control.disabled=true;try{const format=await downloadKeepsake(id);if(status.isConnected)status.textContent=format==='PNG'?'Your keepsake image is ready.':'Saved as a vector image for this browser.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(control.isConnected)control.disabled=false;}}
+    async function download(id,status,control){if(!earned.has(id))return;control.disabled=true;try{const format=await downloadKeepsake(id);if(status.isConnected)status.textContent=format==='PNG'?'Image download started. Check Downloads or the save prompt.':'Vector image download started. Check Downloads or the save prompt.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(control.isConnected)control.disabled=false;}}
     function prize(id) {
       if(!earned.has(id))return;
       const fresh=pendingReveal.delete(id);current=id;shell(fresh?'A new keepsake':'Your keepsake');dialog.classList.add('gd-cabinet','gd-reward');addCabinetClose(dialog,close);
       const layout=el('div',null,'gc-reward-layout'+(fresh?' gc-reveal':'')),art=el('div',null,'gc-reward-art gc-card-art');art.innerHTML=discoveryCardSVG(id);
       const copy=el('div',null,'gc-reward-copy'),label=el('p',fresh?(earned.size===6?'Collection complete. Gallery seal earned.':'Added to your collection'):'Collected keepsake','gc-earned-label');label.setAttribute('role','status');copy.append(label,el('h3',TITLES[id]),el('p',NOTES[id],'gd-note'));
       const status=el('p',storageOK?'': 'Kept for this visit. Save a collection backup: browser storage is unavailable.','gc-message');status.setAttribute('role','status');copy.append(status);
-      const row=el('div',null,'gd-actions'),saveButton=button('Save prize card',()=>download(id,status,saveButton));saveButton.className='gc-primary';row.append(saveButton,button('My collection',collection));
-      const pin=button(collectorCabinet.isPinned(id)?'Unpin this card':'Feature this card',()=>{const saved=collectorCabinet.pin(id);pin.textContent=collectorCabinet.isPinned(id)?'Unpin this card':'Feature this card';status.textContent=saved?(collectorCabinet.isPinned(id)?'Featured in your cabinet.':'Card unpinned.'):'Featured for this visit. Browser storage is unavailable.';});pin.setAttribute('aria-pressed',String(collectorCabinet.isPinned(id)));pin.addEventListener('click',()=>pin.setAttribute('aria-pressed',String(collectorCabinet.isPinned(id))));row.append(pin);
+      const row=el('div',null,'gd-actions'),saveButton=button('Save prize card',()=>download(id,status,saveButton));row.append(saveButton,button('My collection',collection));
       const journey=el('div',null,'gd-actions gc-journey-actions');
-      if(id==='clock'||id==='mirror')journey.append(button('Return the clock to its place',()=>returnClock(true)));
-      if(id!=='radio')journey.append(button('Look at the discovery in the room',()=>viewReveal(id)));
-      if(id==='chart')journey.append(button('Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}));
-      if(NEXT[id])journey.append(button('Follow the clue',()=>{close();open(NEXT[id]);}));
-      if(id==='radio'){musicCredit(copy);journey.append(button(radioOn?'Stop music':'Play the station',()=>{setRadio(!radioOn);prize(id);}));}
-      if(earned.size===6)row.append(button('View the Gallery seal',collectorCabinet.completion));
-      journey.append(button('Back to the room',close));copy.append(row,journey);layout.append(art,copy);dialog.append(layout);dialog.querySelector('h2').focus({preventScroll:true});dialog.scrollTop=0;
+      const onward=NEXT[id] ? button('Follow the clue',()=>{close();open(NEXT[id]);}) : button('Back to the room',close);onward.className='gc-primary';journey.append(onward);
+      const options=el('details',null,'gd-card-options'),summary=el('summary','Revisit this discovery');summary.style.minHeight='44px';summary.style.lineHeight='44px';summary.style.cursor='pointer';options.append(summary);
+      const revisit=el('div',null,'gd-actions');
+      if(id==='clock'||id==='mirror')revisit.append(button('Return the clock to its place',()=>returnClock(true)));
+      if(id!=='radio')revisit.append(button('Look at the discovery in the room',()=>viewReveal(id)));
+      if(id==='chart')revisit.append(button('Replay the voyage',()=>{drawerClosed=true;boatCell='B4';render('chart');}));
+      if(id==='radio'){musicCredit(copy);revisit.append(button(radioOn?'Stop music':'Play the station',()=>{setRadio(!radioOn);prize(id);}));}
+      options.append(revisit);
+      if(NEXT[id])row.append(button('Back to the room',close));copy.append(journey,row,options);layout.append(art,copy);dialog.append(layout);dialog.querySelector('h2').focus({preventScroll:true});dialog.scrollTop=0;
     }
     function collection(){current='cards';collectorCabinet.open();}
     window.addEventListener('storage',event=>{if(event.key!==STORE&&!event.key?.startsWith(CARD_KEY_PREFIX)&&event.key!==null)return;const data=readDiscoveryState();for(const id of data.earned)earned.add(id);storeCardMarkers(earned);onCollectionChange?.(earned.size);if(dialog.open&&current==='cards'&&dialog.querySelector('.gc-hero'))collection();});
     onCollectionChange?.(earned.size);
-    function menu() { current = 'menu'; shell('Small things worth finding'); para('Look at the ordinary things twice. Each discovery holds a note, a reveal or a prize card.'); const list = el('div', null, 'gd-collection'); for (const id of IDS) {
+    function menu() { current = 'menu'; shell('Small things worth finding'); para('An optional keepsake trail, separate from the four scraps and the book vaults. Look at the ordinary things twice. Each discovery holds a note, a reveal or a prize card.'); const list = el('div', null, 'gd-collection'); for (const id of IDS) {
         const title = { steam: 'Kettle and landscape', clock: 'Clock’s lower corner', mirror: 'Hand mirror', frame: 'Crooked sea frame', chart: 'Coffee-table chart', radio: 'Radio dial' }[id], b = button((earned.has(id) ? '✓ ' : '') + title, () => { close(); open(id); });
         b.setAttribute('aria-label', title);
         b.setAttribute('aria-description', earned.has(id) ? 'Prize card already found' : 'Not yet found');
@@ -508,5 +509,5 @@ export function buildGalleryDiscoveries({ ctx, mats, tap, kettle, kettleHit, clo
         radioVisual.setState(dial,radioOn);
 
     }
-    return { open, menu, collection, tick, placeOnStove, returnClock, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
+    return { open, menu, collection, tick, placeOnStove, returnClock, get isOpen() { return dialog.open; }, get earned() { return [...earned]; }, inspect: () => ({ earned: [...earned], clockReturned: clockClosed, kettleMode, boil, dial, radioOn, clockAmount, frameAmount, drawerAmount, steamView, boatCell }) };
 }

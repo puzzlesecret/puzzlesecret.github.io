@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../src/pages/api/subscribe.js',import.meta.url),'utf8');
+const unsubSource=fs.readFileSync(new URL('../src/pages/api/unsubscribe.js',import.meta.url),'utf8');
+const originalFetch=globalThis.fetch;
+const oldSubscribe=process.env.NEWSLETTER_WEBHOOK,oldUnsubscribe=process.env.UNSUB_WEBHOOK;
+process.env.NEWSLETTER_WEBHOOK='https://provider.example.invalid/subscribe';process.env.UNSUB_WEBHOOK='https://provider.example.invalid/remove';
+let notifications=0,providerCalls=0,fixture,failNotification=false;
+globalThis.__newsletterNotify=async()=>{notifications++;if(failNotification)throw Error('notification unavailable');};
+globalThis.fetch=async(url,options)=>{
+ assert.match(String(url),/^https:\/\/provider\.example\.invalid\/(subscribe|remove)/);
+ assert.ok(options?.signal);providerCalls++;
+ if(fixture instanceof Error)throw fixture;
+ return new Response(typeof fixture.body==='string'?fixture.body:JSON.stringify(fixture.body),{status:fixture.status??200,headers:{'content-type':'application/json'}});
+};
+const load=async(s)=>import('data:text/javascript;base64,'+Buffer.from(s.replace(/import \{ notify \} from [^;]+;/,"const notify=(...args)=>globalThis.__newsletterNotify(...args);").replaceAll('import.meta.env.','process.env.')).toString('base64'));
+const api=await load(source),unsub=await load(unsubSource);
+let n=0;
+const post=async(body,email='reader@example.invalid',ip='fixture-'+(++n))=>{fixture=body;return api.POST({request:new Request('https://site.example.invalid/api/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,from:'newsletter'})}),clientAddress:ip});};
+try{
+ let r=await post({body:{ok:true}});assert.equal(r.status,200);assert.equal((await r.json()).state,'joined');assert.equal(notifications,1);
+ r=await post({body:{ok:true,duplicate:true}});assert.equal((await r.json()).state,'already_recorded');assert.equal(notifications,1);
+ r=await post({body:{ok:false,reason:'error'}});assert.equal(r.status,502);assert.equal((await r.json()).ok,false);
+ r=await post({body:'not JSON'});assert.equal(r.status,502);
+ r=await post({body:{ok:'true'}});assert.equal(r.status,502);
+ r=await post({body:{ok:true},status:503});assert.equal(r.status,502);
+ r=await post(new DOMException('fixture timeout','AbortError'));assert.equal(r.status,502);
+ r=await post({body:{ok:false,reason:'bad_email'}});assert.equal(r.status,400);
+ failNotification=true;r=await post({body:{ok:true}});assert.equal(r.status,200);assert.equal((await r.json()).state,'joined');failNotification=false;
+ const before=providerCalls;r=await post({body:{ok:true}},'not an email');assert.equal(r.status,400);assert.equal(providerCalls,before);
+ for(let i=0;i<5;i++)assert.equal((await post({body:{ok:true}},'reader@example.invalid','rate-fixture')).status,200);
+ r=await post({body:{ok:true}},'reader@example.invalid','rate-fixture');assert.equal(r.status,429);
+ fixture={body:{ok:false}};
+ const token='test-only-123 &?/';
+ const form=()=>new Request('https://site.example.invalid/api/unsubscribe',{method:'POST',body:new URLSearchParams({t:token})});
+ r=await unsub.POST({request:form(),clientAddress:'unsub-fixture'});assert.equal(r.status,303);let location=new URL(r.headers.get('location'));assert.equal(location.searchParams.get('t'),token);assert.equal(location.searchParams.get('state'),'error');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+ fixture={body:{ok:true}};r=await unsub.POST({request:form(),clientAddress:'unsub-fixture'});assert.equal(r.status,303);location=new URL(r.headers.get('location'));assert.equal(location.searchParams.get('state'),'done');assert.equal(location.searchParams.has('t'),false);
+ fixture={body:{ok:true},status:503};r=await unsub.POST({request:form(),clientAddress:'unsub-fixture'});assert.equal(new URL(r.headers.get('location')).searchParams.get('state'),'error');
+ fixture={body:'not JSON'};r=await unsub.POST({request:form(),clientAddress:'unsub-fixture'});assert.equal(new URL(r.headers.get('location')).searchParams.get('t'),token);
+ const beforeGet=providerCalls;r=unsub.GET({request:new Request('https://site.example.invalid/api/unsubscribe?t='+encodeURIComponent(token))});assert.equal(r.status,303);assert.equal(providerCalls,beforeGet);
+ const page=fs.readFileSync(new URL('../src/pages/newsletter.astro',import.meta.url),'utf8');
+ assert.match(page,/<label for="emailInput">Email address<\/label>/);assert.match(page,/id="newsMsg"[^>]*role="status"/);assert.ok(page.indexOf('id="ageOk"')<page.indexOf('class="n-btn"'));assert.match(page,/id="newsNext" hidden/);
+ const component=fs.readFileSync(new URL('../src/components/DailySignup.astro',import.meta.url),'utf8');assert.ok(component.indexOf('class="ds-agebox"')<component.indexOf('class="ds-btn"'));assert.match(component,/data.state === 'already_recorded'/);assert.match(component,/Try a free puzzle now/);
+ const landing=fs.readFileSync(new URL('../src/pages/unsubscribed.astro',import.meta.url),'utf8');assert.match(landing,/state === 'error' && token/);assert.match(landing,/referrer-policy', 'no-referrer'/);
+ console.log('PASS newsletter outcomes: confirmed success, duplicate without rejoin claim, provider logical/HTTP/malformed/timeout errors, notification failure, rate/input checks; no-JS unsubscribe retains retry token, GET does not remove, accessible age-before-submit and immediate-puzzle links. All provider calls intercepted; notifications mocked.');
+}finally{
+ globalThis.fetch=originalFetch;delete globalThis.__newsletterNotify;
+ if(oldSubscribe===undefined)delete process.env.NEWSLETTER_WEBHOOK;else process.env.NEWSLETTER_WEBHOOK=oldSubscribe;
+ if(oldUnsubscribe===undefined)delete process.env.UNSUB_WEBHOOK;else process.env.UNSUB_WEBHOOK=oldUnsubscribe;
+}

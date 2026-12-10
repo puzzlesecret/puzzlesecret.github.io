@@ -5,22 +5,23 @@ import Layout from '../layouts/Layout.astro';
 <Layout title="The Hint Chamber · PuzzleSecret" description="Progressive, spoiler-free hints for Sudoku with a Secret. Get nudged in the right direction without spoiling the fun.">
   <main class="page-hints">
     <div class="hints-hero">
-      <p class="eyebrow">The Hint Chamber</p>
+      <p class="eyebrow">The Hint Chamber · Original 200-puzzle book</p>
       <h1>Need a Nudge, Solver?</h1>
       <p class="lede">Every puzzle in the book is solvable with logic alone. If you're stuck on finding key digits or decoding a secret word, step through the progressive hints below.</p>
+      <p>Have the 75-puzzle Gift Edition? <a href="/start?book=v1-gift-01#book-help">Use its cover and act hints here.</a></p>
       <p class="lede-note">The words themselves are never printed here. They are in the book, and only there.</p>
     </div>
 
     <section class="wrap hints-body">
       <!-- Act Selector Tabs -->
-      <div class="tab-row" role="tablist">
-        <button class="tab-btn active" data-act="act1" role="tab">Act I · The First Door</button>
-        <button class="tab-btn" data-act="act2" role="tab">Act II · The Burned Plate</button>
-        <button class="tab-btn" data-act="act3" role="tab">Act III · The Cipher Wheel</button>
+      <div class="tab-row" role="tablist" aria-label="Original book acts">
+        <button class="tab-btn active" id="tab-act1" data-act="act1" role="tab" aria-controls="act1" aria-selected="true" tabindex="0">Act I · The First Door</button>
+        <button class="tab-btn" id="tab-act2" data-act="act2" role="tab" aria-controls="act2" aria-selected="false" tabindex="-1">Act II · The Burned Plate</button>
+        <button class="tab-btn" id="tab-act3" data-act="act3" role="tab" aria-controls="act3" aria-selected="false" tabindex="-1">Act III · The Cipher Wheel</button>
       </div>
 
       <!-- Act I Hints -->
-      <div class="act-panel active" id="act1">
+      <div class="act-panel active" id="act1" role="tabpanel" aria-labelledby="tab-act1">
         <div class="act-header">
           <h2>Act I — The First Secret Door</h2>
           <p>Easy difficulty tier (Puzzles 1–70). Yields 6 shaded key digits.</p>
@@ -32,12 +33,12 @@ import Layout from '../layouts/Layout.astro';
             <div class="hint-content">
               <p>Look for the single shaded cell hidden inside key puzzles. The 6 key puzzles for Act I are:</p>
               <ul>
-                <li>Key 1: Puzzle 1</li>
-                <li>Key 2: Puzzle 14</li>
+                <li>Key 1: Puzzle 6</li>
+                <li>Key 2: Puzzle 17</li>
                 <li>Key 3: Puzzle 28</li>
-                <li>Key 4: Puzzle 42</li>
-                <li>Key 5: Puzzle 56</li>
-                <li>Key 6: Puzzle 70</li>
+                <li>Key 4: Puzzle 39</li>
+                <li>Key 5: Puzzle 50</li>
+                <li>Key 6: Puzzle 61</li>
               </ul>
             </div>
           </details>
@@ -45,7 +46,7 @@ import Layout from '../layouts/Layout.astro';
           <details class="hint-card">
             <summary class="hint-title"><span class="h-step">Nudge 2</span> How do I use the Vault Door Tally?</summary>
             <div class="hint-content">
-              <p>As you solve each key puzzle, copy the single digit from its shaded cell into the corresponding box on the <strong>Vault Door Tally page</strong> (page 210 in the back of the book).</p>
+              <p>As you solve each key puzzle, copy the single digit from its shaded cell into the corresponding box on the <strong>Vault Door Tally page</strong> (page 252 in the back of the book).</p>
             </div>
           </details>
 
@@ -61,7 +62,7 @@ import Layout from '../layouts/Layout.astro';
       </div>
 
       <!-- Act II Hints -->
-      <div class="act-panel" id="act2">
+      <div class="act-panel" id="act2" role="tabpanel" aria-labelledby="tab-act2">
         <div class="act-header">
           <h2>Act II — The Burned Plate</h2>
           <p>Medium difficulty tier (Puzzles 71–150). Yields 7 shaded key digits.</p>
@@ -73,13 +74,13 @@ import Layout from '../layouts/Layout.astro';
             <div class="hint-content">
               <p>The 7 key puzzles for Act II are:</p>
               <ul>
-                <li>Key 7: Puzzle 71</li>
-                <li>Key 8: Puzzle 84</li>
+                <li>Key 7: Puzzle 76</li>
+                <li>Key 8: Puzzle 87</li>
                 <li>Key 9: Puzzle 98</li>
-                <li>Key 10: Puzzle 112</li>
-                <li>Key 11: Puzzle 126</li>
-                <li>Key 12: Puzzle 140</li>
-                <li>Key 13: Puzzle 150</li>
+                <li>Key 10: Puzzle 109</li>
+                <li>Key 11: Puzzle 120</li>
+                <li>Key 12: Puzzle 131</li>
+                <li>Key 13: Puzzle 142</li>
               </ul>
             </div>
           </details>
@@ -87,7 +88,7 @@ import Layout from '../layouts/Layout.astro';
           <details class="hint-card">
             <summary class="hint-title"><span class="h-step">Nudge 2</span> Why are the columns burned on Keyplate II?</summary>
             <div class="hint-content">
-              <p>Keyplate II (page 212) shows the columns destroyed by fire! Notice the note directing you to <strong>The Second Letter</strong> (page 209).</p>
+              <p>Keyplate II (page 214) shows the columns destroyed by fire! Notice the note directing you to <strong>The Second Letter</strong> (page 80).</p>
             </div>
           </details>
 
@@ -103,7 +104,7 @@ import Layout from '../layouts/Layout.astro';
       </div>
 
       <!-- Act III Hints -->
-      <div class="act-panel" id="act3">
+      <div class="act-panel" id="act3" role="tabpanel" aria-labelledby="tab-act3">
         <div class="act-header">
           <h2>Act III — The Cipher Wheel</h2>
           <p>Hard difficulty tier (Puzzles 151–200). Yields 7 shaded key digits.</p>
@@ -115,13 +116,13 @@ import Layout from '../layouts/Layout.astro';
             <div class="hint-content">
               <p>The 7 key puzzles for Act III are:</p>
               <ul>
-                <li>Key 14: Puzzle 151</li>
-                <li>Key 15: Puzzle 160</li>
-                <li>Key 16: Puzzle 170</li>
-                <li>Key 17: Puzzle 180</li>
-                <li>Key 18: Puzzle 190</li>
-                <li>Key 19: Puzzle 195</li>
-                <li>Key 20: Puzzle 200</li>
+                <li>Key 14: Puzzle 154</li>
+                <li>Key 15: Puzzle 161</li>
+                <li>Key 16: Puzzle 168</li>
+                <li>Key 17: Puzzle 175</li>
+                <li>Key 18: Puzzle 182</li>
+                <li>Key 19: Puzzle 189</li>
+                <li>Key 20: Puzzle 196</li>
               </ul>
             </div>
           </details>
@@ -129,7 +130,7 @@ import Layout from '../layouts/Layout.astro';
           <details class="hint-card">
             <summary class="hint-title"><span class="h-step">Nudge 2</span> How does the Cipher Wheel work?</summary>
             <div class="hint-content">
-              <p>Keyplate III (page 213) features a two-ring cipher wheel. Look at the Keeper's clue: <em>"Step back three."</em> The outer ring shows the printed letter; the inner ring shows the true letter shifted back by 3 positions (D &rarr; A).</p>
+              <p>Keyplate III (page 215) features a two-ring cipher wheel. Look at the Keeper's clue: <em>"Step back three."</em> The outer ring shows the printed letter; the inner ring shows the true letter shifted back by 3 positions (D &rarr; A).</p>
             </div>
           </details>
 
@@ -183,13 +184,27 @@ import Layout from '../layouts/Layout.astro';
     const tabs = document.querySelectorAll('.tab-btn');
     const panels = document.querySelectorAll('.act-panel');
 
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const target = tab.getAttribute('data-act');
-        tabs.forEach(t => t.classList.remove('active'));
-        panels.forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById(target)?.classList.add('active');
+    function selectAct(index: number, moveFocus = false) {
+      tabs.forEach((tab, i) => {
+        const active = i === index;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.setAttribute('tabindex', active ? '0' : '-1');
+        panels[i]?.classList.toggle('active', active);
+      });
+      if (moveFocus) (tabs[index] as HTMLElement).focus();
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectAct(index));
+      tab.addEventListener('keydown', (event) => {
+        const e = event as KeyboardEvent;
+        let next = index;
+        if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        else return;
+        e.preventDefault(); selectAct(next, true);
       });
     });
 

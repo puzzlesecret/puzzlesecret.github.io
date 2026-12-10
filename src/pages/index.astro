@@ -1,4 +1,5 @@
 ---
+import SiteMenu from '../components/SiteMenu.astro';
 // PuzzleSecret — Landing scene (Scene 0). MILESTONE 1 mood build, series edition.
 // Two states on one page:
 //   PRE  (default) — the mysterious, series-level entry: dimmed door, the glowing
@@ -155,7 +156,8 @@ const HOME_LD = {
         w.s = w.s.replace('-', '');
         el.textContent = 'Your word from game ' + w.s + ': ' + spaced + '. Say it or type it above.';
         el.hidden = false;
-        if (pre) { pre.textContent = 'Your word from game ' + w.s + ' is ' + spaced + '. Choose Enter the Vault, then type it in Your word.'; pre.hidden = false; }
+        if (pre) { pre.textContent = 'Your game ' + w.s + ' is solved. Choose I have a word, then Open my first room. Your word is filled in for you.'; pre.hidden = false; }
+        document.getElementById('wordInput').value = w.w; document.getElementById('submitWord').textContent = 'Open my first room';
       });
     </script>
   </head>
@@ -170,6 +172,7 @@ const HOME_LD = {
       <a class="chip buy-chip" href={AMAZON_URL} target="_blank" rel="noopener" title="Buy Volume 1 on Amazon">Buy the book</a>
       <button class="chip" id="menuBtn" title="Menu"><span class="ic" aria-hidden="true">≡</span></button>
     </header>
+    <SiteMenu />
 
     <!-- ======================= HERO SCENE ======================= -->
     <main class="scene" id="scene">
@@ -243,7 +246,7 @@ const HOME_LD = {
             <button class="enter" id="entryStartBtn" type="button">
               <!-- the door's own spoked wheel; it turns on hover -->
               <svg class="enter-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.3"/>{[0, 60, 120, 180, 240, 300].map((a) => <line x1="12" y1="9.7" x2="12" y2="1.6" transform={`rotate(${a} 12 12)`} />)}</svg>
-              <span>Enter the Vault</span>
+              <span>I have a word</span>
             </button>
             <button class="soundpick" id="soundPick" type="button" title="Sound is on. Press to mute." aria-label="Sound is on. Press to mute.">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><g class="sp-on"><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.4 6a8.5 8.5 0 0 1 0 12"/></g><g class="sp-off"><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></g></svg>
@@ -269,6 +272,7 @@ const HOME_LD = {
               </form>
               <noscript><p class="entry-hint">Enable JavaScript to offer a word at this door, or visit <a href="/start">quiet entry</a> for book help.</p></noscript>
               <p class="entry-sr" id="wordHelp">Type or speak one word, 4–12 letters.</p>
+              <p class="entry-hint"><a href="/start#choose-book">Need help with your word?</a> Submitting may send a private activity note to the author. <a href="/privacy">Privacy</a></p>
               <p class="entry-status" id="entryStatus" role="status" aria-live="polite" aria-atomic="true"></p>
               <p class="microphone-status" id="micStatus" role="status" aria-live="polite"></p>
               <p class="entry-hint" id="audioStatus" role="status" aria-live="polite"></p>
@@ -328,7 +332,7 @@ const HOME_LD = {
           <article class="card">
             <h3>Have the book?</h3>
             <p>Speak your first word at the door above. Each vault you crack drops its rewards and stamps your passport.</p>
-            <a class="btn ghost" href="#top">To the door ↑</a>
+            <a class="btn ghost" href="#scene">To the door ↑</a>
           </article>
           <article class="card card-buy">
             <h3>Don't have it yet?</h3>
@@ -371,14 +375,13 @@ const HOME_LD = {
         <p class="books2-foot">Each book stands on its own, and words from either one open the Keeper's online rooms.</p>
 
         <!-- FIVE FREE PUZZLES, TODAY — a fresh set every morning, played right here -->
-        <p class="eyebrow" id="five-anchor">Five free puzzles · today only</p>
-        <h2 class="h-serif">The Keeper sets five fresh grids every morning.</h2>
-        <p class="lede">Solve them here, on this page — two easy, two medium, one hard. Tomorrow there will be
-          five new ones, and today's go back in the drawer.</p>
+        <p class="eyebrow" id="five-anchor">Five free picks for today</p>
+        <h2 class="h-serif">The Keeper sets five picks each morning.</h2>
+        <p class="lede">Solve them here, on this page — two easy, two medium, one hard. Tomorrow brings a different selection from the free arcade.</p>
         <div class="five" id="five" aria-label="Today's five puzzles"></div>
         <p class="five-foot">Want more than five? <a href="/play">The full arcade</a> has all two hundred.</p>
 
-        <p class="eyebrow soon" id="soon-anchor">The vaults to come</p>
+        <p class="eyebrow soon" id="soon-anchor">Books to come</p>
         <div class="soonstrip">
           <figure class="mini v2"><img src="/teasers/v2.webp" alt="Volume II — The Corsair's Chart" loading="lazy" /><figcaption>II · The Corsair's Chart</figcaption></figure>
           <figure class="mini v3"><img src="/teasers/v3.webp" alt="Volume III — The Lost Love Letters" loading="lazy" /><figcaption>III · The Lost Love Letters</figcaption></figure>
@@ -817,6 +820,7 @@ const HOME_LD = {
         }
       }
       function onCorrect(data) {
+        try { sessionStorage.setItem('ps_visit_access_v1',JSON.stringify({act:data.act,rewardUrl:data.rewardUrl,room:data.room||null,ts:Date.now()})); } catch (_) {}
         misses = 0;
         try { sessionStorage.removeItem('ps_daily_word_v1'); } catch (e) {}
         // the gift's address — handed out only for a true word, kept in this browser
@@ -825,6 +829,10 @@ const HOME_LD = {
         // outlet's word. It is kept for this tab and read by the vault; a book word clears any stale one.
         try { if (data.room && data.room.id) sessionStorage.setItem('ps_guest_room_v1', JSON.stringify(data.room)); else sessionStorage.removeItem('ps_guest_room_v1'); } catch (e) {}
         if (window.psGuest) window.psGuest.note(data);   // a guest key vs a book word (public/js/guest-key.js)
+        let handoff=false;
+        try{handoff=JSON.parse(sessionStorage.getItem('ps_visit_access_v1')||'null')?.rewardUrl===data.rewardUrl;}catch(_){}
+        try{handoff=handoff||JSON.parse(localStorage.getItem('ps_rewards_v1')||'{}')[data.act]===data.rewardUrl;}catch(_){}
+        if(!handoff){entryStatus.textContent='Your word was accepted, but this browser cannot keep room access. Download your earned pack here; enable storage to explore.';const a=document.createElement('a');a.href=data.rewardUrl;a.textContent=' Download puzzle pack';entryStatus.appendChild(a);return;}
         const form = document.getElementById('tileForm');
         slot?.querySelectorAll('.entry-hint').forEach((h) => { h.style.display = 'none'; });
         if (form) form.style.display = 'none';

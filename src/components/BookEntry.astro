@@ -30,9 +30,9 @@ const books = families.flatMap((volume) => volume.books);
           <p id="entry-mic-help" class="field-hint">Speak or type, then review your word. Voice input may use your browser’s speech service. <a href="/privacy">Privacy</a></p>
           <p id="entry-message" class="entry-message" role="status" aria-live="polite" aria-atomic="true"></p>
         </form>
-        <p class="entry-promise">Vault I is free. No account or signup.</p>
+        <p class="entry-promise">Your book’s online rooms need no account or signup.</p>
       </div>
-      <div class="door-art" aria-hidden="true"><img src="/art/door-v10.webp" alt="" width="800" height="1200" /><span>Every word has a door.</span></div>
+      <div class="door-art" aria-hidden="true"><img src="/art/door-v10.webp" alt="" width="800" height="1200" /><span>A word opens a door.</span></div>
     </section>
     <section class="book-section" id="choose-book" aria-labelledby="book-heading">
       <p class="eyebrow">Need a nudge?</p><h2 id="book-heading">Help belongs to your book.</h2>
@@ -59,10 +59,16 @@ const books = families.flatMap((volume) => volume.books);
           {book.id === 'v1-gift-01' ? <>
             <h3>Your Gift Edition, your next step.</h3>
             <div class="help-columns">
-              <div id="cover"><h4>Solved the cover?</h4><p>Read the six marked cells in A1–A6 order. Match those digits to the letter strip on the back cover, then enter the six letters in the word box above. The cover word opens the Keeper’s Gallery.</p><a href="/gift/solutions#solution-A">Check the cover sudoku</a></div>
+              <div id="cover"><h4>Solved the cover?</h4><p>Read the six marked cells in A1–A6 order. Match those digits to the letter strip on the back cover, then enter the six letters in the word box above. The cover word opens the Keeper’s Gallery and gives early access to the same 50 easy bonus puzzles offered in Vault I. You can claim the pack immediately; the room games are optional.</p><a href="/gift/solutions#solution-A">Check the cover sudoku</a></div>
               <div id="book"><h4>A word from the book?</h4><p>Follow the instructions for that act, keeping the key digits in their printed order. Enter your decoded word above to open its matching room.</p><a href="#entry-word">Enter your word</a></div>
             </div>
             <p>The Gift Edition has its own puzzles and words, with the same online rooms I–III as the original Volume I. Another purchase is not needed to finish it.</p>
+            <div class="gift-act-hints" aria-label="Gift Edition decoding hints">
+              <details><summary>Act I · B1–B6: the lookup plate</summary><p>Keep the six B key digits in label order. On the Act I plate on page 32, use the column with the matching B label and the row with your solved digit. Their meeting point gives one letter.</p><p>For example, a digit of 2 for B3 means column B3, row 2. Read B1 through B6 in order; do not rearrange the letters.</p></details>
+              <details><summary>Act II · C1–C6: the letter within</summary><p>Match each C key to its labelled clue line on page 36. Start with the first word after that label; the solved digit is the number of words to count. Take the first letter of the word you reach.</p><p>Count words separated by spaces. Ignore the label and punctuation. A line wrapping on the printed page does not restart the count. For a practice line “A small bird waits,” a digit of 3 selects “bird” and its first letter B. The rule is repeated on page 62.</p></details>
+              <details><summary>Act III · D1–D6: the final turn</summary><p>Use the matching D column and solved-digit row on the plate on page 92. This gives a moved letter. Shift it back three alphabet places before writing your answer.</p><p>For example, D becomes A; B wraps back through A and Z to Y. Apply that step once to each letter, then read D1 through D6 in order.</p></details>
+            </div>
+            <p>Completing the three book acts completes this edition’s main journey. Gallery discoveries and the printed-crossword cellar detour are optional. The extra mystery from the original 200-puzzle book is separate.</p>
             <a class="support-link" href={book.solutionsUrl}>Gift Edition sudoku solutions <span aria-hidden="true">→</span></a>
           </> : book.id === 'v1-original' ? <>
             <h3>A little help with the original.</h3><p>Use the shaded cells, tally and keyplate for your act. The completed grids for all 200 sudoku puzzles are printed in the back of your book.</p><a class="support-link" href={book.helpUrl}>Open the original book’s Hint Chamber <span aria-hidden="true">→</span></a>

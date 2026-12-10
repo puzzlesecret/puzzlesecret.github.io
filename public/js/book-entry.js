@@ -22,7 +22,7 @@
     if (earned && /^[A-Z]{4,6}$/.test(earned.w || '') && /^[EMH]-?\d{3}$/.test(earned.s || '')) {
       var reminder = document.getElementById('daily-reminder');
       reminder.textContent = 'Your word from game ' + earned.s.replace('-', '') + ': ' + earned.w.split('').join(' ') + '. Type it below to open your door.';
-      reminder.hidden = false;
+      reminder.hidden = false; input.value = earned.w; button.textContent = 'Open my first room';
     }
   } catch (_) { /* The normal word box remains usable without session storage. */ }
 
@@ -53,6 +53,7 @@
     } catch (_) { return ''; }
   }
   function keep(data) {
+    try { sessionStorage.setItem('ps_visit_access_v1',JSON.stringify({act:data.act,rewardUrl:data.rewardUrl,room:data.room||null,ts:Date.now()})); } catch (_) {}
     try {
       var rewards = JSON.parse(localStorage.getItem('ps_rewards_v1') || '{}');
       if (!rewards || typeof rewards !== 'object' || Array.isArray(rewards)) rewards = {};
@@ -64,6 +65,9 @@
       sessionStorage.removeItem('ps_daily_word_v1');
     } catch (_) { /* Session storage can be independently unavailable. */ }
     if (window.psGuest && typeof window.psGuest.note === 'function') window.psGuest.note(data);
+    try { if(JSON.parse(sessionStorage.getItem('ps_visit_access_v1')||'null')?.rewardUrl===data.rewardUrl)return true; } catch (_) {}
+    try { if(JSON.parse(localStorage.getItem('ps_rewards_v1')||'{}')[data.act]===data.rewardUrl)return true; } catch (_) {}
+    return false;
   }
   function say(text, error) {
     message.textContent = text;
@@ -125,7 +129,7 @@
       }
       var destination = safeDestination(data);
       if (!destination) { say('This door isn’t available here yet. Please return later or use your book’s help below.', true); return; }
-      keep(data);
+      if (!keep(data)) { say('Your word was accepted, but this browser cannot keep room access. You can download your earned puzzle pack here; enable browser storage to explore the rooms.',false); const a=document.createElement('a');a.href=data.rewardUrl;a.textContent=' Download your puzzle pack';message.appendChild(a);return; }
       var recognized = data.entry && data.entry.bookTitle;
       var source = data.entry && data.entry.source;
       var origin = recognized ? recognized + (source === 'gift-cover' ? ' · cover puzzle' : source === 'guest' ? ' · guest puzzle' : '') : '';

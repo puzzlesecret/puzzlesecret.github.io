@@ -33,7 +33,7 @@ const GREY = 10;   // row 3, column 3
 const ROW_TEXT = (r) => GIVENS.slice(r * 4, r * 4 + 4).map((v, i) => (r * 4 + i === GREY ? '▒' : v || '·')).join('  ');
 
 const SAY = {
-  arrival: 'The front room. Your fifty are on the end table. I dropped something on the way in. My study is through that door. It wants a word from inside a book.',
+  arrival: 'Your cover word earned the fifty-puzzle parcel. The scraps and keepsake discoveries are optional. My study opens with a word from inside a book.',
   window: 'The wind is bringing snow through the trees. No prints on the path yet. I have looked more often than I need to.',
   windowAfter: 'There are prints on the path now. Yours, I expect.',
   kettle: 'Boiled. No tea again. The kettle does not mind.',
@@ -92,7 +92,33 @@ export function buildGallery(ctx) {
   st.found = st.found.filter((id) => SCRAPS.some((s) => s.id === id));
   if (!Array.isArray(st.grid) || st.grid.length !== 16) st.grid = GIVENS.slice();
   st.grid = st.grid.map((v, i) => GIVENS[i] || ((v | 0) >= 0 && (v | 0) <= 4 ? v | 0 : 0));
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) { /* private mode */ } };
+  // Independent find markers prevent two stale tabs from replacing each other's discoveries.
+  const FIND_PREFIX = 'ps_gallery_scrap_v1_';
+  const mergeProgress = (incoming) => {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) incoming = {};
+    st.found = [...new Set([...st.found, ...(Array.isArray(incoming.found) ? incoming.found : [])])].filter(id => SCRAPS.some(scrap => scrap.id === id));
+    st.gridSolved = !!(st.gridSolved || incoming.gridSolved);
+    st.done = !!(st.done || incoming.done);
+    if (st.gridSolved || st.done) { st.gridSolved = true; st.grid = SOLUTION.slice(); }
+  };
+  const refreshProgress = () => {
+    try {
+      mergeProgress(JSON.parse(localStorage.getItem(STORE) || '{}'));
+      for (const scrap of SCRAPS) if (localStorage.getItem(FIND_PREFIX + scrap.id) === '1' && !st.found.includes(scrap.id)) st.found.push(scrap.id);
+      mergeProgress({ gridSolved: localStorage.getItem(FIND_PREFIX + 'grid') === '1', done: localStorage.getItem(FIND_PREFIX + 'done') === '1' });
+    } catch (_) { /* Keep in-memory progress if storage is unavailable. */ }
+  };
+  const save = () => {
+    refreshProgress();
+    try {
+      for (const id of st.found) localStorage.setItem(FIND_PREFIX + id, '1');
+      if (st.gridSolved) localStorage.setItem(FIND_PREFIX + 'grid', '1');
+      if (st.done) localStorage.setItem(FIND_PREFIX + 'done', '1');
+      localStorage.setItem(STORE, JSON.stringify(st));
+    } catch (_) { /* Keep the legacy save and progress usable during this visit. */ }
+  };
+  refreshProgress();
+  save();
 
   /* ---------- materials and textures ---------- */
   const R = (() => { let s = 20261124; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
@@ -428,7 +454,7 @@ export function buildGallery(ctx) {
   const bGift = el('button', null, 'Your gift'), bDoor = el('button', null, 'Door to Vault I'), bScraps = el('button'), bList = el('button', null, 'Room list');
   bGift.hidden = window.__psGalleryGift === false;
   const bCollection=el('button',null,'My collection  0/6');bCollection.id='gCollection';bCollection.type='button';
-  bScraps.id = 'gScraps';
+  bScraps.id = 'gScraps'; bScraps.setAttribute('aria-description', 'Optional four-scrap trail. It is not required for your puzzle parcel or the book vaults.');
   hud.append(bGift, bDoor, bScraps, bList, bCollection); hud.hidden = true; document.body.appendChild(hud);
   const overlay = el('div'); overlay.id = 'gOverlay'; overlay.hidden = true; document.body.appendChild(overlay);
   let lastFocus = null, onClose = null;
@@ -487,6 +513,17 @@ export function buildGallery(ctx) {
     if (st.gridSolved) { bScraps.textContent = st.done ? 'The path ✓' : 'The grid ✓ · now the clock'; }
   };
   renderScraps();
+  window.addEventListener('storage', event => {
+    if (event.key !== STORE && event.key !== null && !event.key?.startsWith(FIND_PREFIX)) return;
+    refreshProgress(); renderScraps();
+    if (st.found.includes('floor')) { ball.visible = false; ballHit.raycast = () => {}; }
+    if (st.done) winterForest.setCompleted(true);
+    overlay.querySelectorAll('.g-grid button').forEach((button, i) => {
+      button.textContent = st.grid[i] || '';
+      button.setAttribute('aria-label', 'Row ' + (Math.floor(i / 4) + 1) + ', column ' + (i % 4 + 1) + ', ' + (st.grid[i] || 'empty') + (GIVENS[i] ? ', given' : st.gridSolved ? ', completed' : ', activate to cycle from empty through 1 to 4') + (i === GREY ? ', grey square' : ''));
+      if (st.gridSolved) button.classList.add('given');
+    });
+  });
 
   function foundScrap(id) {
     const s = SCRAPS.find((x) => x.id === id); if (!s) return;
@@ -503,20 +540,24 @@ export function buildGallery(ctx) {
   function openScrapsCard() {
     if (st.found.length === 4) { openGrid(); return; }
     const rows = [0, 1, 2, 3].map((r) => el('p', 'g-row', st.found.includes(SCRAPS[r].id) ? ROW_TEXT(r) : '?  ?  ?  ?'));
-    card('YOUR SCRAPS · ' + st.found.length + ' OF 4', null, [...rows, el('p', 'g-note', 'Four rows of a small grid. The Keeper drops things. Look around the room.')]);
+    card('YOUR SCRAPS · ' + st.found.length + ' OF 4', null, [...rows, el('p', 'g-note', 'An optional room puzzle. Four scraps make a small grid; the six keepsakes are a separate trail.')], [{ text: 'Need a nudge', fn: openNudge }, { text: 'Back to the room', gold: true, fn: close }]);
   }
 
   /* ---------- the grid ---------- */
   function openGrid() {
     if (st.found.length < 4) { openScrapsCard(); return; }
     const grid = el('div', 'g-grid'); const cells = [];
-    const msg = el('p', 'g-msg', '');
+    const msg = el('p', 'g-msg', ''); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
+    const describeCell = (b, i) => {
+      const value = st.grid[i];
+      b.setAttribute('aria-label', 'Row ' + (Math.floor(i / 4) + 1) + ', column ' + (i % 4 + 1) + ', ' + (value || 'empty') + (GIVENS[i] ? ', given' : st.gridSolved ? ', completed' : ', activate to cycle from empty through 1 to 4') + (i === GREY ? ', grey square' : ''));
+    };
     GIVENS.forEach((v, i) => {
       const b = el('button', (v ? 'given' : '') + (i === GREY ? ' grey' : ''), String(st.grid[i] || ''));
-      b.type = 'button'; b.setAttribute('aria-label', 'Row ' + (Math.floor(i / 4) + 1) + ', column ' + (i % 4 + 1) + (i === GREY ? ', the grey square' : ''));
+      b.type = 'button'; describeCell(b, i);
       if (!v && !st.gridSolved) b.addEventListener('click', () => {
         if (st.gridSolved) return;
-        st.grid[i] = ((st.grid[i] || 0) + 1) % 5; b.textContent = st.grid[i] ? String(st.grid[i]) : ''; b.classList.remove('bad'); msg.textContent = ''; save(); checkSolved();
+        st.grid[i] = ((st.grid[i] || 0) + 1) % 5; b.textContent = st.grid[i] ? String(st.grid[i]) : ''; b.classList.remove('bad'); msg.textContent = ''; save(); describeCell(b, i); checkSolved();
       });
       cells.push(b); grid.appendChild(b);
     });
@@ -524,7 +565,7 @@ export function buildGallery(ctx) {
     function checkSolved() {
       if (st.gridSolved || !st.grid.every((v, i) => v === SOLUTION[i])) return;
       st.gridSolved = true; save(); lastProgress = Date.now(); renderScraps(); ctx.psEvent(ctx.EV.GALLERY_GRID);
-      ctx.playUnlock(); note.textContent = GRID_NOTE; cells.forEach((c) => c.classList.add('given'));
+      ctx.playUnlock(); note.textContent = GRID_NOTE; cells.forEach((c, i) => { c.classList.add('given'); describeCell(c, i); }); msg.textContent = 'The grid is complete. The hall clock is next on this optional trail.';
       btns.querySelector('button').textContent = 'Go to the clock';
     }
     const c = card('THE LITTLE GRID', null, [grid, note, msg], st.gridSolved
@@ -619,7 +660,7 @@ export function buildGallery(ctx) {
   /* ---------- the room list (walk to anything without steering) ---------- */
   const LIST = [
     ['New discoveries',()=>discoveries.menu()], ['My prize cards',()=>discoveries.collection()], ['Return the clock to its place',()=>discoveries.returnClock(true)],
-    ['The visitors’ book', () => ctx.openVisitorsBook()], ['The globe', () => visit('globe', ctx.openGlobeView)],
+    ['The upstairs visitors’ book', () => ctx.openVisitorsBook()], ['The globe', () => visit('globe', ctx.openGlobeView)],
     ['Your gift', () => act('ggift', parcelHit)], ['Door to Vault I', () => act('gdoor', doorHit)],
     ['The window', () => act('gwindow', win)], ['The couch' + (st.found.includes('couch') ? ' ✓' : ''), () => act('gcouch', cparts[0])],
     ['The kettle' + (st.found.includes('kettle') ? ' ✓' : ''), () => act('gkettle', kettleHit)], ['The chair' + (st.found.includes('chair') ? ' ✓' : ''), () => act('gchair', chParts[0])],
@@ -634,15 +675,31 @@ export function buildGallery(ctx) {
     ['Leave the house', () => ctx.confirmExit()],
   ];
   function openList() {
-    const g = el('div', 'g-list');
-    LIST.forEach(([label, fn]) => {
-      if(label==='Inspect the marked page'&&!onChair)return;
-      if(label==='Your gift'&&window.__psGalleryGift===false)return;
-      const fixed = label.replace(/ ✓$/, '');
-      const done = (fixed === 'The couch' && st.found.includes('couch')) || (fixed === 'The kettle' && st.found.includes('kettle')) || (fixed === 'The chair' && st.found.includes('chair')) || (fixed === 'By the front door' && st.found.includes('floor'));
-      const b = el('button', null, fixed + (done ? ' ✓' : '')); b.type = 'button'; b.addEventListener('click', () => { close(); fn(); }); g.appendChild(b);
-    });
-    card('THE FRONT ROOM', null, [g]);
+    refreshProgress(); renderScraps();
+    const sections = [];
+    const add = (title, rows) => {
+      const area = el('section'); area.appendChild(el('h3', 'g-title', title));
+      const grid = el('div', 'g-list');
+      rows.forEach(([label, fn]) => {
+        if (label === 'Inspect the marked page' && !onChair) return;
+        if (label === 'Your gift' && window.__psGalleryGift === false) return;
+        const info = discoveries.inspect();
+        if (label === 'Return the clock to its place' && (info.clockReturned || !info.earned.includes('clock'))) return;
+        const fixed = label.replace(/ ✓$/, '');
+        const done = (fixed === 'The couch' && st.found.includes('couch')) || (fixed === 'The kettle' && st.found.includes('kettle')) || (fixed === 'The chair' && st.found.includes('chair')) || (fixed === 'By the front door' && st.found.includes('floor'));
+        const b = el('button', null, fixed + (done ? ' ✓' : '')); b.type = 'button'; b.addEventListener('click', () => { close(); fn(); }); grid.appendChild(b);
+      });
+      if (grid.children.length) { area.appendChild(grid); sections.push(area); }
+    };
+    const trail = new Set(['The couch', 'The kettle', 'The chair', 'Inspect the marked page', 'The clock (hall)', 'By the front door', 'The upside-down book']);
+    const rewards = new Set(['My prize cards', 'Your gift']);
+    const doors = new Set(['Door to Vault I', 'Leave the house']);
+    const key = label => label.replace(/ ✓$/, '');
+    add('Current trail · optional scraps', [[st.done ? 'Revisit your bookmark' : 'View my scraps', st.done ? endCard : openScrapsCard], ...(!st.done ? [['Need a nudge', openNudge]] : []), ...LIST.filter(([label]) => trail.has(key(label)))]);
+    add('Explore the room · optional discoveries', LIST.filter(([label]) => !trail.has(key(label)) && !rewards.has(label) && !doors.has(label)));
+    add('Your rewards', LIST.filter(([label]) => rewards.has(label)));
+    add('Other doors', LIST.filter(([label]) => doors.has(label)));
+    card('THE FRONT ROOM', null, [el('p', 'g-text', window.__psGalleryGift === false ? 'Explore freely. The scrap trail, keepsakes and book-linked cellar are optional and separate from the book vaults.' : 'Your fifty-puzzle parcel is already earned. The scrap trail, keepsakes and book-linked cellar are separate optional extras.'), ...sections]);
   }
   bGift.addEventListener('click', () => act('ggift', parcelHit));
   bDoor.addEventListener('click', () => act('gdoor', doorHit));
@@ -707,6 +764,10 @@ export function buildGallery(ctx) {
     return false;
   }
 
+  function openNudge() {
+    card('THE OPTIONAL SCRAP TRAIL', 'A small nudge', [nextHint() || 'You finished this trail. The room is yours to enjoy.'], [{ text: 'View my scraps', fn: openScrapsCard }, { text: 'Back to the room', gold: true, fn: close }]);
+  }
+
   function nextHint() {
     if (st.done) return '';
     const next = SCRAPS.find((s) => !st.found.includes(s.id));
@@ -738,7 +799,7 @@ export function buildGallery(ctx) {
     const now = Date.now();
     if (!passage.below && !st.done && !(ctx.overlayOpen ? ctx.overlayOpen() : !overlay.hidden) && now - lastProgress > 180000 && now - hintAt > 180000) {
       hintAt = now;
-      ctx.showCaption(nextHint(), 7000);
+      ctx.showCaption('For the optional scrap trail: ' + nextHint(), 7000);
     }
   }
 
@@ -758,6 +819,6 @@ export function buildGallery(ctx) {
     activate: (kind, obj) => act(kind, obj),
     tick,
     overlayOpen: () => !overlay.hidden || !!window.PSRock?.isOpen() || discoveries.isOpen,
-    arrival: window.__psGalleryGift===false ? 'The front room. I dropped something on the way in. Look at the ordinary things twice.' : SAY.arrival,
+    arrival: window.__psGalleryGift===false ? 'The front room. The scraps and keepsake discoveries are optional. Book words open the study and later vaults.' : SAY.arrival,
   };
 }

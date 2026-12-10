@@ -1,0 +1,16 @@
+<dialog id="menuDrawer" class="site-menu" aria-label="Site navigation">
+  <button type="button" id="drawerClose" aria-label="Close menu">Close</button>
+  <nav aria-label="Main"><a href="/start">I have a word</a><a href="/play">Play free Sudoku</a><a href="/daily/#find">Find a game by code</a><a href="/shop">See both books</a><a href="/passport">My Passport</a><a href="/start#choose-book">Help with my book</a><a href="/the-keeper">The Keeper's story</a></nav>
+</dialog>
+<script>
+ const trigger=document.getElementById('menuBtn'); const menu=document.getElementById('menuDrawer') as HTMLDialogElement;
+ trigger?.setAttribute('aria-expanded','false'); trigger?.setAttribute('aria-controls','menuDrawer'); trigger?.setAttribute('aria-label','Open menu');
+ trigger?.addEventListener('click',()=>{menu.showModal();trigger.setAttribute('aria-expanded','true');(menu.querySelector('a') as HTMLElement)?.focus();});
+ menu?.querySelector('#drawerClose')?.addEventListener('click',()=>menu.close());
+ menu?.addEventListener('click',e=>{if(e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();}});
+ menu?.addEventListener('close',()=>{trigger?.setAttribute('aria-expanded','false');trigger?.focus();});
+ menu?.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=Array.from(menu.querySelectorAll<HTMLElement>('button,a[href]'));const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
+</script>
+<style is:global>
+.site-menu{position:fixed;inset:16px 16px auto auto;margin:0;width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:24px;background:#181108;color:#f3ead8;border:1px solid #b98f52;border-radius:12px;box-shadow:0 12px 60px #000a;z-index:10000}.site-menu::backdrop{background:#000b}.site-menu nav{display:flex;flex-direction:column;gap:8px;margin-top:18px}.site-menu a,.site-menu button{display:block;box-sizing:border-box;min-height:44px;padding:12px;color:#f3ead8;background:#241a10;border:1px solid #80633c;border-radius:6px;font:18px Georgia,serif;text-decoration:none}.site-menu a:focus-visible,.site-menu button:focus-visible{outline:3px solid #ffd37a;outline-offset:3px}#menuBtn{min-width:44px;min-height:44px}
+</style>

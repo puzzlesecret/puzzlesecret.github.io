@@ -28,12 +28,8 @@ function mount(){
   const layout=el('div',null,'gc-reward-layout'),art=el('div',null,'gc-reward-art gc-card-art');art.innerHTML=discoveryCardSVG(id);
   const copy=el('div',null,'gc-reward-copy');copy.append(el('p','Collected keepsake','gc-earned-label'),el('h3',COLLECTIBLES[id].title),el('p',COLLECTIBLES[id].caption,'gc-intro'));
   const status=el('p','','gc-message');status.setAttribute('role','status');const row=el('div',null,'gc-controls');
-  const save=button('Save prize card',async()=>{save.disabled=true;try{await downloadKeepsake(id);if(status.isConnected)status.textContent='Your keepsake image is ready.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(save.isConnected)save.disabled=false;}});save.className='gc-primary';
-  const pin=button(cabinet.isPinned(id)?'Unpin this card':'Feature this card',()=>{
-   const ok=cabinet.pin(id),selected=cabinet.isPinned(id);pin.textContent=selected?'Unpin this card':'Feature this card';pin.setAttribute('aria-pressed',String(selected));
-   status.textContent=ok?(selected?'Featured in your cabinet.':'Card unpinned.'):'Updated for this visit. Browser storage is unavailable.';
-  });pin.setAttribute('aria-pressed',String(cabinet.isPinned(id)));
-  row.append(save,button('My collection',()=>cabinet.open()),pin,button('Back to the room',close));
+  const save=button('Save prize card',async()=>{save.disabled=true;try{await downloadKeepsake(id);if(status.isConnected)status.textContent='Image download started. Check Downloads or the save prompt.';}catch{if(status.isConnected)status.textContent='The image could not be saved. Try again.';}finally{if(save.isConnected)save.disabled=false;}});save.className='gc-primary';
+  row.append(save,button('My collection',()=>cabinet.open()),button('Back to the room',close));
   copy.append(status,row);layout.append(art,copy);dialog.append(layout);dialog.querySelector('h2').focus();dialog.scrollTop=0;
  }
  const cabinet=buildCollectorCabinet({

@@ -7,7 +7,7 @@ import Layout from '../layouts/Layout.astro';
     <div class="passport-hero">
       <p class="eyebrow">Official Record</p>
       <h1>The Solver's Passport</h1>
-      <p class="lede">Every vault you crack stamps this passport. A stamp is earned one way only: solve the puzzles in the book, decode the Keeper's word, and type it into the vault door on our homepage.</p>
+      <p class="lede">Each vault you crack stamps this passport. A decoded word records the room it opens. Book acts I–III form the main journey; free guest puzzles open the first room, and the Gift cover opens the separate Gallery.</p>
     </div>
 
     <section class="wrap passport-body">
@@ -31,19 +31,19 @@ import Layout from '../layouts/Layout.astro';
             <li>
               <span class="step-n" aria-hidden="true">2</span>
               <strong>Decode the word</strong>
-              <span>Write the digits on the book's Vault Door tally page, then decode them with the Keyplate at the back of the book. Out comes that act's word.</span>
+              <span>Keep the marked digits in label order and follow the decoding instructions for that act in your edition. Original and Gift Edition instructions differ, but both lead to rooms I–III.</span>
             </li>
             <li>
               <span class="step-n" aria-hidden="true">3</span>
               <strong>Type it at the door</strong>
-              <span>Come to this site's homepage and type the word into the vault door there. It opens, the stamp lands here, and the bonus-puzzle PDF is yours to download.</span>
+              <span>Use the word box at this site’s entry door. It opens, the stamp lands here, and the bonus-puzzle PDF is yours to download.</span>
             </li>
           </ol>
           <div class="howto-cta">
-            <a href="/" class="btn-gold" id="howtoBtn">I have the book · type my word <span aria-hidden="true">→</span></a>
+            <a href="/start" class="btn-gold" id="howtoBtn">I have the book · type my word <span aria-hidden="true">→</span></a>
             <a href="https://www.amazon.com/dp/B0HB9K8PXC?tag=puzzlesecret-20" class="btn-ghost" target="_blank" rel="noopener">No book yet? Get Volume 1 on Amazon <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
           </div>
-          <p class="howto-foot">Every stamp starts with the book. Nothing here can be bought, only cracked.</p>
+          <p class="howto-foot">Book acts and free guest puzzles earn their matching rooms. Optional room games do not gate the downloads.</p>
         </div>
 
         <div id="pGuest"></div>  <!-- a guest key's "the other words are in the book" card (public/js/guest-key.js) -->
@@ -111,7 +111,7 @@ import Layout from '../layouts/Layout.astro';
           <strong>Your passport is saved on this device only.</strong> We never receive it, so we can't
           restore it. Clear your browsing data, switch browsers, or open the site on another phone or
           computer, and the stamps and downloads won't be there. No harm done: type your words at the
-          door again and everything comes straight back. The words are in your book. That is your backup.
+          door again to restore room access and puzzle downloads. Optional discoveries, original stamp dates and room-game progress remain with the old browser. Keepsake cards have a separate collection backup; it does not restore access.
         </p>
 
         <!-- The Keeper's key-tiles (the two games in the painted vault) + the standing -->
@@ -143,7 +143,7 @@ import Layout from '../layouts/Layout.astro';
           <div class="stamp-num next-num" style="color:var(--v2)">Vol. II</div>
           <div>
             <div class="stamp-name">Volume II · The Corsair's Chart</div>
-            <div class="next-status">Coming soon. Its own stamps will appear here.</div>
+            <div class="next-status">Planned. A separate future book; not needed to finish your current book.</div>
           </div>
         </div>
 
@@ -175,17 +175,17 @@ import Layout from '../layouts/Layout.astro';
       var box = document.getElementById('pGuest'), r = {}, v = {};
       try { r = JSON.parse(localStorage.getItem('ps_rewards_v1') || '{}') || {}; v = JSON.parse(localStorage.getItem('ps_vaults_v1') || '{}') || {}; } catch (e) {}
       var book = ['I', 'II', 'III', 'IV'].some(function (a) { return r[a] || v[a]; });
-      if (!book && typeof r.G === 'string' && r.G.indexOf('/api/reward') === 0) {
+      if (typeof r.G === 'string' && /^\/api\/reward\?/.test(r.G)) {
         var p = document.createElement('p'); p.className = 'gallery-note';
-        p.appendChild(document.createTextNode('The cover’s word opened the Keeper’s Gallery. '));
-        var dl = document.createElement('a'); dl.href = r.G; dl.textContent = 'Download its 50 puzzles (PDF)'; p.appendChild(dl);
+        p.appendChild(document.createTextNode('Gallery access earned from the Gift cover. Its pack is the same first 50 easy bonus puzzles offered in Vault I. '));
+        var dl = document.createElement('a'); dl.href = r.G; dl.textContent = 'Download the first 50 easy puzzles (PDF)'; p.appendChild(dl);
         p.appendChild(document.createTextNode(' · '));
-        var back = document.createElement('a'); back.href = '/vault'; back.textContent = 'Return to the Gallery'; p.appendChild(back);
-        p.appendChild(document.createTextNode('. Your first stamp comes from a word inside your book.'));
+        var back = document.createElement('a'); back.href = '/vault?act=G&from=door'; back.textContent = 'Return to the Gallery'; p.appendChild(back);
+        if (!book) p.appendChild(document.createTextNode('. A word inside your book opens the first book room.'));
         box.appendChild(p);
-        return;
+        if (!book) return;
       }
-      if (window.psGuest) window.psGuest.fill(box, 'passport');
+      if (window.psGuest) { var guestHost=document.createElement('div'); box.appendChild(guestHost); window.psGuest.fill(guestHost, 'passport'); }
     });
   </script>
   <script is:inline defer>
@@ -413,40 +413,46 @@ import Layout from '../layouts/Layout.astro';
         ? 'Both key-tiles recovered. The Keeper’s Mark now seals your certificate.'
         : (tiles.II || tiles.III) ? 'One key-tile recovered. The other is still hidden inside the vault: beat the Keeper’s other little game to collect it, and the Keeper’s Mark will seal your certificate.'
         : 'Two key-tiles are hidden inside the vault: one in the library’s dark, one in a locked chest. Beat the Keeper’s two little games to collect them. Hold both and the Keeper’s Mark seals your certificate.';
-      // only the EARNED title is ever shown; unearned names stay unwritten
+      function firstMissingAct(record) {
+        return ['I', 'II', 'III'].find(function (act) { return !record[act]; }) || null;
+      }
+      var missingAct = firstMissingAct(vaults);
+      var resumeAct = ['III', 'II', 'I'].find(function (act) { return vaults[act] && typeof held[act] === 'string' && held[act].indexOf('/api/reward?') === 0; });
+      var resumeHref = resumeAct ? '/vault?from=door&act=' + resumeAct : '/vault';
+      // Ranks describe the amount earned; the action follows the actual missing act.
       var RANK = [
         ['Visitor', 'Crack the first vault to earn a title.', '', '/'],
-        ['Apprentice', 'One door opened. The Keeper has noticed.', 'Type the second word →', '/'],
-        ['Solver', 'Two doors. You read the letter, and it read you.', 'Type the third word →', '/'],
+        ['Apprentice', 'One door opened. The Keeper has noticed.', 'Enter the next word →', '/start'],
+        ['Solver', 'Two doors. You read the letter, and it read you.', 'Enter the next word →', '/start'],
         ['Vault Cracker', 'Three words, three doors. The vault is yours.', 'Back to the vaults →', '/vault'],
         ['The Keeper’s Equal', 'You found what was never lit.', 'Back to the vaults →', '/vault'],
       ][hasIV ? 4 : Math.min(earned, 3)];
       document.getElementById('rankName').textContent = RANK[0];
       document.getElementById('rankSub').textContent = RANK[1];
       var nx = document.getElementById('rankNext');
-      if (RANK[2]) { nx.textContent = RANK[2]; nx.href = RANK[3]; nx.hidden = false; }
+      if (RANK[2]) { nx.textContent = missingAct ? 'Enter Act ' + missingAct + '’s word →' : 'Revisit your rooms →'; nx.href = missingAct ? '/start' : resumeHref; nx.hidden = false; }
 
       // the how-to shrinks once the passport has ink in it, and goes once the three acts are done
-      var NEXT_ACT = { 1: 'Act II', 2: 'Act III' };
+      var nextActLabel = missingAct ? 'Act ' + missingAct : '';
       var cta = document.getElementById('ctaBtn'), alt = document.getElementById('ctaAlt');
       if (earned === 0) {
-        cta.textContent = 'Type your first word →'; cta.href = '/';
+        cta.textContent = 'Enter a word →'; cta.href = '/start';
         alt.hidden = true;   // no word yet, so no way in: the vault is locked without one (2026-09-28)
       } else if (earned < 3) {
-        cta.textContent = 'Type the next word →'; cta.href = '/';
-        alt.textContent = 'Return to the vaults'; alt.href = '/vault';
+        cta.textContent = 'Enter ' + nextActLabel + '’s word →'; cta.href = '/start';
+        alt.textContent = 'Revisit an earned room'; alt.href = resumeHref;
         alt.hidden = false;
         document.getElementById('howtoSteps').hidden = true;
         var hn = document.getElementById('howtoNext');
-        hn.textContent = 'Next: decode ' + NEXT_ACT[earned] + '’s word in the book, then type it into the vault door on the homepage.';
+        hn.textContent = 'Next: decode ' + nextActLabel + '’s word in your book, then enter it at the word door.';
         hn.hidden = false;
-        document.getElementById('howtoBtn').textContent = 'Type the next word →';
+        document.getElementById('howtoBtn').textContent = 'Enter ' + nextActLabel + '’s word →';
         // a stamp proves the book is in hand: no need to sell it again
         document.querySelector('.btn-ghost').hidden = true;
         document.querySelector('.howto-foot').hidden = true;
       } else {
-        cta.textContent = 'Return to the vaults →'; cta.href = '/vault';
-        alt.textContent = 'Type a word again'; alt.href = '/'; alt.hidden = false;
+        cta.textContent = 'Revisit your rooms →'; cta.href = resumeHref;
+        alt.textContent = 'Enter another word'; alt.href = '/start'; alt.hidden = false;
         document.getElementById('howto').hidden = true;
       }
 

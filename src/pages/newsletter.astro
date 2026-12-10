@@ -18,16 +18,13 @@ import Layout from '../layouts/Layout.astro';
           <p>Free printable puzzles, a little of the Keeper's story, and first word when the next volume is ready.</p>
 
           <form class="news-form" id="newsForm">
+            <label for="emailInput">Email address</label>
             <input type="email" id="emailInput" placeholder="Enter your email address" class="n-input" required autocomplete="email" />
+            <label class="age-gate"><input type="checkbox" id="ageOk" required /> <span>I am 13 years of age or older.</span></label>
             <button type="submit" class="n-btn">Subscribe Free</button>
           </form>
-
-          <label class="age-gate">
-            <input type="checkbox" id="ageOk" />
-            <span>I am 13 years of age or older.</span>
-          </label>
-
-          <div id="newsMsg" class="n-msg"></div>
+          <div id="newsMsg" class="n-msg" role="status" aria-live="polite" aria-atomic="true"></div>
+          <p id="newsNext" hidden><a href="/daily/">Try a free puzzle now</a> · <a href="/the-keeper/dispatch/">Read the story archive</a></p>
 
           <ul class="promise-list">
             <li>✓ A few printable Sudoku puzzles every month or so (easy to hard)</li>
@@ -46,6 +43,7 @@ import Layout from '../layouts/Layout.astro';
     const input = document.getElementById('emailInput') as HTMLInputElement;
     const msg = document.getElementById('newsMsg');
     const btn = form?.querySelector('button');
+    const next = document.getElementById('newsNext');
 
     const say = (text: string, tone: 'ok' | 'warn' | 'err') => {
       if (!msg) return;
@@ -64,19 +62,22 @@ import Layout from '../layouts/Layout.astro';
         return;
       }
 
+      if (next) next.hidden = true;
       if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
       say('Sealing your letter…', 'warn');
 
       try {
         const res = await fetch('/api/subscribe', {
           method: 'POST',
+          signal: AbortSignal.timeout(15000),
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ email }),
         });
         const data = await res.json().catch(() => ({}));
 
-        if (data.ok) {
-          say('✓ You are on the Keeper&rsquo;s list. Watch for the next Dispatch.', 'ok');
+        if (res.ok && data.ok === true) {
+          say(data.state === 'already_recorded' ? 'This address is already recorded. If you previously unsubscribed, contact hello@puzzlesecret.com to rejoin.' : 'You joined the Keeper’s list. Watch for the next Dispatch.', 'ok');
+          if (next) next.hidden = false;
           if (input) input.value = '';
         } else if (data.reason === 'not_configured') {
           say(
@@ -89,7 +90,7 @@ import Layout from '../layouts/Layout.astro';
         } else if (data.reason === 'slow_down') {
           say('✕ Too many attempts. Wait a moment and try again.', 'err');
         } else {
-          say('✕ The letter could not be delivered just now. Please try again later.', 'err');
+          say('We could not confirm your subscription just now. Please try again later.', 'err');
         }
       } catch {
         say('✕ Could not reach the Keeper. Check your connection and try again.', 'err');
@@ -113,12 +114,12 @@ import Layout from '../layouts/Layout.astro';
     .parchment-card h2 { font-family: var(--display); font-size: 26px; color: var(--gold-hi); margin-bottom: 10px; }
     .parchment-card p { font-style: italic; font-size: 16px; color: var(--ash); margin-bottom: 28px; line-height: 1.5; }
 
-    .news-form { display: flex; gap: 10px; max-width: 480px; margin: 0 auto 14px; }
+    .news-form { display: grid; gap: 10px; max-width: 480px; margin: 0 auto 14px; }
     .age-gate { display: flex; align-items: center; justify-content: center; gap: 9px;
-      max-width: 480px; margin: 0 auto 20px; font-size: 13.5px; color: var(--gold-hi);
+      max-width: 480px; margin: 4px auto; font-size: 13.5px; color: var(--gold-hi);
       opacity: .85; cursor: pointer; }
     .age-gate input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; flex: none; }
-    .n-input { flex: 1; padding: 14px 18px; border: 1px solid rgba(185,143,82,.4); border-radius: 8px; background: rgba(10,10,12,.8); color: var(--gold-hi); font-size: 15px; outline: none; }
+    .n-input { width: 100%; box-sizing: border-box; min-width: 0; padding: 14px 18px; border: 1px solid rgba(185,143,82,.4); border-radius: 8px; background: rgba(10,10,12,.8); color: var(--gold-hi); font-size: 16px; }
     .n-btn { padding: 14px 24px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #1a1206; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; transition: transform .2s; }
     .n-btn:hover { transform: translateY(-1px); }
     .n-msg { min-height: 24px; font-style: italic; font-size: 14.5px; margin-bottom: 20px; }

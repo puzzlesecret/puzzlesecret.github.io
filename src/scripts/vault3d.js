@@ -140,7 +140,7 @@ function paintedDestination() {
   return '/vault?' + query.toString();
 }
 let galleryRoom = null;   // set near the end of this file when GALLERY (declared early: activate/overlayOpen read it)
-const GALLERY_ENTRY = window.__psGalleryGift === false ? 'The front room. Look at the ordinary things twice. My study is through the brass-bound door.' : 'The front room. Your fifty are on the end table. My study is through that door. It wants a word from inside a book.';
+const GALLERY_ENTRY = window.__psGalleryGift === false ? 'The front room. Scraps and keepsakes are optional discoveries. Book words open the study and later vaults.' : 'Your cover word earned the fifty-puzzle parcel. Scraps and keepsakes are optional. My study opens with a word from inside a book.';
 const GUEST = (() => {
   if (GALLERY) return null;   // the Gallery is the book's study, never an outlet's guest room
   try {
@@ -1350,6 +1350,12 @@ const tomeStack = new THREE.Group(); tomeStack.position.set(0, 1.19, -0.04); tom
 const tomeGlow = sprite(1.2, 0, 0.25, 0, tomeStack, 0.9);
 const tomeLight = new THREE.PointLight(0xffb84a, 16, 6, 2);
 tomeLight.position.set(0, 0.6, 0.2); lectern.add(tomeLight);
+// The optional shelf deduction leaves a small drawer physically open.
+const libraryDrawer=box(0.48,0.11,0.34,M.woodDark,0,0.96,0.08,0,lectern);
+box(0.12,0.025,0.025,M.gold,0,0,0.18,0,libraryDrawer);
+const drawerNote=box(0.34,0.01,0.22,M.paperA,0,1.02,0.2,0,lectern);drawerNote.visible=false;
+libraryDrawer.userData={kind:'deductionII',label:'The library drawer'};
+
 
 // aisle hungLamps (hanging) — the library's main light
 const libLights = [], libLampSprites = [];
@@ -1505,6 +1511,20 @@ pbChest.userData = { kind: 'lockchest', label: 'A small chest, locked. It is tic
 // ✦ THE GRAND REWARD — the great cracked-open chest, center back (clickable)
 const chestG = new THREE.Group(); chestG.position.set(AX, 0, -24.5); scene.add(chestG);
 chestG.userData = { kind: 'chest', label: 'The Grand Vault — claim it all' };
+const keepsakeDisplay=new THREE.Group();keepsakeDisplay.position.set(AX+1.25,0,-23.0);scene.add(keepsakeDisplay);
+box(0.76,0.95,0.42,M.woodDark,0,0.475,0,0,keepsakeDisplay);
+box(0.8,0.045,0.46,M.gold,0,0.99,0,0,keepsakeDisplay);
+const displayStone=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),new THREE.MeshStandardMaterial({color:0x777569,roughness:0.96}));displayStone.scale.set(1.2,0.65,0.9);keepsakeDisplay.add(displayStone);
+const displayShell=new THREE.Mesh(new THREE.SphereGeometry(0.065,12,8),M.paperA);displayShell.scale.set(1.1,0.65,1);keepsakeDisplay.add(displayShell);
+const displayKey=new THREE.Group();box(0.14,0.025,0.025,M.gold,0,0,0,0,displayKey);box(0.03,0.025,0.065,M.gold,0.05,0,0.02,0,displayKey);const keyRing=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.012,6,12),M.gold);keyRing.rotation.x=Math.PI/2;keyRing.position.x=-0.08;displayKey.add(keyRing);keepsakeDisplay.add(displayKey);
+const displayHit=box(0.78,0.24,0.44,new THREE.MeshBasicMaterial({visible:false}),0,1.08,0,0,keepsakeDisplay);displayHit.userData={kind:'deductionIII',label:'The keepsake display'};
+const visitDeductions=new Set();
+function deductionDone(act){try{return visitDeductions.has(act)||!!JSON.parse(localStorage.getItem('ps_room_deductions_v1')||'{}')[act];}catch(e){return visitDeductions.has(act);}}
+function updateDeductionObjects(){if(GALLERY)return;const library=deductionDone('II'),treasure=deductionDone('III');libraryDrawer.position.z=library?0.34:0.08;drawerNote.visible=library;libraryDrawer.userData.label=library?'The library drawer, opened':'The library drawer';const items=treasure?[displayStone,displayShell,displayKey]:[displayShell,displayKey,displayStone];items.forEach((o,i)=>o.position.set((i-1)*0.25,1.065,0));displayHit.userData.label=treasure?'The keepsake display, restored':'The keepsake display';}
+updateDeductionObjects();
+window.addEventListener('ps-room-deduction-solved',e=>{if(['II','III'].includes(e.detail?.act)){visitDeductions.add(e.detail.act);updateDeductionObjects();roomToolsAct=null;}});
+window.addEventListener('storage',e=>{if(e.key==='ps_room_deductions_v1')updateDeductionObjects();});
+
 box(0.95, 0.5, 0.6, M.chestWood, 0, 0.25, 0, 0, chestG);
 [-0.3, 0, 0.3].forEach(x => box(0.07, 0.54, 0.64, M.gold, x, 0.27, 0, 0, chestG));
 const lid3 = new THREE.Group(); lid3.position.set(0, 0.5, -0.3); lid3.rotation.x = -1.9; chestG.add(lid3);
@@ -2381,7 +2401,7 @@ function stepForward(dist) {
 /* ---- pointer: drag = look, tap = interact/walk ---- */
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-const interactables = [stack, oddHit, exitHit, hinge, door2, door3, wall4, letters4, chart4, lectern, chestG, masterTome, sealsWall, unlitObj,
+const interactables = [libraryDrawer,displayHit,stack, oddHit, exitHit, hinge, door2, door3, wall4, letters4, chart4, lectern, chestG, masterTome, sealsWall, unlitObj,
   hoodStand, pbChest, ...roundHits,
   candle, ink, quill, board, sconce, sconceR, chair, todayStand, notebook, easelS, ...rejects, ...wallCases, ...guestProps,
   ...storyPages,
@@ -2391,7 +2411,7 @@ const overlayOpen = () => !rewardEl.hidden || !document.getElementById('wordbox'
   || !document.getElementById('lockbox').hidden || !document.getElementById('tilecard').hidden || !document.getElementById('roundEnd').hidden
   || !document.getElementById('pageview').hidden || !document.getElementById('desk').hidden
   || !document.getElementById('notebook').hidden || !document.getElementById('draft').hidden
-  || !(document.getElementById('farewell')?.hidden ?? true) || !!document.getElementById('galleryExit')?.open || gvOpen || !!(galleryRoom && galleryRoom.overlayOpen());
+  || !(document.getElementById('farewell')?.hidden ?? true) || !!document.getElementById('galleryExit')?.open || gvOpen || !!(galleryRoom && galleryRoom.overlayOpen()) || !!document.querySelector('dialog[data-room-dialog][open],dialog[data-room-deduction][open]');
 
 const walkFloors = () => (GALLERY ? [floor, ...(galleryRoom?.walkFloors || [])] : [floor, corrFloor, libFloor, corr2Floor, v3Floor]);
 function pick(clientX, clientY, targets) {
@@ -2575,8 +2595,8 @@ const REWARDS = {
     btn: 'Download the 100 puzzles (PDF)', vo: 'reward2',
   },
   III: {
-    kicker: 'THE GRAND VAULT IS YOURS', title: 'TWO HUNDRED — AND THE HUNT GOES ON',
-    text: 'Two hundred hard puzzles, the deepest hoard. And on the wall behind you… four seals, four secrets still to come.',
+    kicker: 'THE GRAND VAULT IS YOURS', title: 'YOUR THREE-ACT JOURNEY IS COMPLETE',
+    text: 'You have completed the three acts in your book. Two hundred hard puzzles are yours. Room games, story pages and the original-book extra mystery are optional discoveries.',
     btn: 'Download the 200 puzzles (PDF)', vo: 'finale',
   },
   G: {
@@ -2603,7 +2623,8 @@ function loadStory() {
   catch { return []; }
 }
 function saveStory(list) {
-  try { localStorage.setItem(STORY_KEY, JSON.stringify(list)); } catch { /* private mode — fine */ }
+  const merged=[...new Set([...loadStory(),...list])].filter(x=>x==='final'||Number.isInteger(x)&&x>=1&&x<=9);pagesFound=merged;
+  try { localStorage.setItem(STORY_KEY, JSON.stringify(merged)); } catch { /* private mode */ }
 }
 let pagesFound = loadStory();
 
@@ -2614,7 +2635,7 @@ function openPage(no) {
   if (!pagesFound.includes(no)) { pagesFound.push(no); saveStory(pagesFound); }
   const n = pagesFound.length;
   document.getElementById('pgNo').textContent = 'PAGE ' + (NUM_WORD[no] || no);
-  document.getElementById('pgBody').textContent = PAGE_WORDS[no];
+  document.getElementById('pgBody').textContent = ([7,8].includes(no)?'Optional side mystery from the original 200-puzzle book; the Gift Edition does not contain this extra answer.\n\n':'')+PAGE_WORDS[no];
   const roomOf = no <= 0 ? null : [[1, 4, 7], [2, 5, 8], [3, 6, 9]].find((r) => r.includes(no));
   const inRoom = roomOf ? roomOf.filter((p) => pagesFound.includes(p)).length : 0;
   document.getElementById('pgFound').textContent =
@@ -2646,7 +2667,7 @@ document.getElementById('pageClose').addEventListener('click', () => { pageviewE
 
 /* the gifts' addresses — handed out by /api/unlock for a true word, kept in this browser only */
 const REWARD_KEY = 'ps_rewards_v1';
-function rewardsHeld() { try { const v = JSON.parse(localStorage.getItem(REWARD_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
+function rewardsHeld() { let v={};try {const raw=JSON.parse(localStorage.getItem(REWARD_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))v=raw;}catch(e){}const visit=window.__psVisitAccess;if(visit)v[visit.act]=visit.rewardUrl;return v; }
 // A query is a destination, never proof. The entry page must already have banked
 // the matching server-issued reward address before a later act can be restored.
 function earnedArrivalAct() {
@@ -2661,7 +2682,7 @@ function earnedArrivalAct() {
   } catch (e) { return null; }
 }
 const ARRIVAL_ACT = earnedArrivalAct();
-function holdReward(act, url) { if (!url) return; try { const r = rewardsHeld(); r[act] = url; localStorage.setItem(REWARD_KEY, JSON.stringify(r)); } catch (e) {} }
+function holdReward(act,url) {if(!url)return;try{const r=rewardsHeld();r[act]=url;localStorage.setItem(REWARD_KEY,JSON.stringify(r));}catch(e){if(['I','II','III','G'].includes(act)){const visit={act,rewardUrl:url,ts:Date.now()};window.__psVisitAccess=visit;try{sessionStorage.setItem('ps_visit_access_v1',JSON.stringify(visit));}catch(_){}}}}
 const DOOR_FOR_ACT = { I: 'first', II: 'door2', III: 'door3', IV: 'fourth' };
 let lastRewardAct = null;
 function openReward(act) {
@@ -2705,7 +2726,7 @@ function stampVault(act) {
 }
 document.getElementById('rewardClose').addEventListener('click', () => {
   rewardEl.hidden = true;
-  if (!door2Open) showCaption('Something in the far shelves is… not quite shut.', 5200);
+  if (!door2Open) showCaption('One book sits proud of its row in the far shelves. The passage is optional until you have the next word.', 5200);
   else if (lastRewardAct === 'II' && !tilesHeld().II) setTimeout(() => showCaption('There is a hooded lamp by the door. It is not for light.', 5600), 400);
   else if (lastRewardAct === 'III' && !tilesHeld().III) setTimeout(() => showCaption('The small chest on the pedestal is not mine to open. Try your ear.', 5600), 400);
 });
@@ -2820,17 +2841,20 @@ async function submitWord() {
   if (wordMicrophone) wordMicrophone.stop();
   const request = wbRequest = new AbortController();
   wbBusy = true; wbSubmit.textContent = 'The vault is listening…';
-  let j = null;
+  let j = null, status = 0;
+  const deadline=setTimeout(()=>request.abort(),15000);
   try {
     const r = await fetch('/api/unlock', {
       method: 'POST', signal: request.signal, headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ word, vid: psVid(), at: '3d' }),
     });
-    j = await r.json();
-  } catch (e) { /* offline / static preview */ }
+    status=r.status;j = await r.json();
+  } catch (e) { /* connection/timeout; retain input */ } finally { clearTimeout(deadline); }
   if (generation !== wbGeneration || key !== wbTarget || wordboxEl.hidden || document.hidden) return;
   wbRequest = null; wbBusy = false; wbSubmit.textContent = 'Open the door';
-  if (!j) { wbMsg.textContent = 'The vault cannot hear you right now — try again in a moment.'; return; }
+  if(status===429){wbMsg.textContent='The door needs a moment. Your word is still here; wait before trying again.';return;}
+  if(status===503||status>=500){wbMsg.textContent='The online door is temporarily unavailable. Your word is still here; try later.';return;}
+  if (!j) { wbMsg.textContent = 'The door could not connect in time. Your word is still here; check your connection and try again.'; return; }
   if (GALLERY) {
     // Outlet guest words (Pinterest, magazines, press pool) open Vault I from here too: Dan, 2026-11-24.
     if (j.ok && ['I', 'II', 'III', 'IV'].includes(j.act)) {
@@ -2858,7 +2882,7 @@ async function submitWord() {
   const D = DOORS[key];
   if (j.ok) holdReward(j.act, j.rewardUrl);       // any true word banks its gift
   if (j.ok && window.psGuest) window.psGuest.note(j);   // a guest key vs a book word (public/js/guest-key.js)
-  if (j.ok && !(j.room && j.room.id)) { try { sessionStorage.removeItem('ps_guest_room_v1'); } catch (e) {} }   // a book word ends any guest room for the next load
+  if(j.ok){try{if(j.room&&j.room.id)sessionStorage.setItem('ps_guest_room_v1',JSON.stringify(j.room));else sessionStorage.removeItem('ps_guest_room_v1');}catch(e){}}   // a book word ends any guest room for the next load
   if (j.ok && j.act === D.act) {
     if (key === 'first') {
       closeWordbox();
@@ -2874,8 +2898,8 @@ async function submitWord() {
     if (key === 'fourth') unlitSuccess();
     else openVaultDoor(key);
   } else if (j.ok) {
-    playThud();
-    wbMsg.textContent = 'A true word… but it belongs to a different door. Its gift is banked.';
+    wbMsg.textContent = 'Your word opens another room. Its gift is saved. ';
+    const next=document.createElement('a');next.href='/vault?from=door&act='+encodeURIComponent(j.act);next.textContent=j.act==='G'?'Go to the Gallery':'Go to Vault '+j.act;wbMsg.append(next);
     wordboxEl.classList.remove('shake'); void wordboxEl.offsetWidth; wordboxEl.classList.add('shake');
   } else {
     wbFails++; wbOpenFails++;
@@ -2999,17 +3023,18 @@ function activate(kind, hitObj) {
     else if (kind !== 'hoodLamp') roundMiss();
     return;
   }
+  if(kind==='deductionII'||kind==='deductionIII'){window.psRoomDeduction?.open(kind==='deductionII'?'II':'III');return;}
   if (kind === 'roundTarget') { showCaption('On velvet, where I can find it. Some things are mine to lose.', 4800); return; }
   if (kind === 'hoodLamp') {
     const again = !!tilesHeld().II;
     goThen(HOOD.x + 0.75, HOOD.z + 0.55, () => {
       if (again) showCaption('You have my tile already. Play again, for a better time?', 3200);
-      setTimeout(() => startRound(false), again ? 2800 : 0);
+      setTimeout(inviteRound, again ? 2800 : 0);
     });
     return;
   }
   if (kind === 'lockchest') {
-    if (tilesHeld().III) { showCaption('Open, and empty. Its tile is on your passport.', 4200); return; }
+    if (tilesHeld().III) { window.PSRoomExperience?.note('The chest is open','Your keepsake is already on your Passport. Room activities offers an optional replay.'); return; }
     goThen(AX + 1.15, -21.85, () => openLock());
     return;
   }
@@ -3147,7 +3172,7 @@ function closeBookcase() {
    into two-answer drafts, the discovery count, and the desk where today's page is played.
    Nothing here gates anything; no line may ever contain an answer word. */
 const STUDY_KEY = GUEST ? 'ps_study_guest_v1' : GALLERY ? 'ps_gallery_study_v1' : 'ps_study_v1';   // the Gallery never touches Vault I's count
-const STUDY_ITEMS = GUEST ? GUEST.items : ['stack', 'p1', 'p4', 'p7', 'candle', 'quill', 'board', 'reject0', 'reject1', 'reject2', 'shelf', 'sconce', 'notebook', 'chart', 'desk'];
+const STUDY_ITEMS = GUEST ? GUEST.items : ['stack', 'p1', 'p4', 'p7', 'candle', 'quill', 'board', 'reject0', 'reject1', 'reject2', 'shelf', 'sconce', 'notebook', 'chart'];
 let study = (() => { try { const v = JSON.parse(localStorage.getItem(STUDY_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } })();
 if (!Array.isArray(study.found)) study.found = [];
 // A guest's record belongs to one room and one note: a new outlet, or a re-kept position, starts clean.
@@ -3158,7 +3183,7 @@ if (GUEST) {
   study.room = stamp;
   try { localStorage.setItem(STUDY_KEY, JSON.stringify(study)); } catch (e) { /* private mode */ }
 }
-function saveStudy() { try { localStorage.setItem(STUDY_KEY, JSON.stringify(study)); } catch (e) { /* private mode */ } }
+function saveStudy() {try {const prev=JSON.parse(localStorage.getItem(STUDY_KEY)||'{}');if(!GUEST||!prev.room||prev.room===study.room)study.found=[...new Set([...(Array.isArray(prev.found)?prev.found:[]),...study.found])];localStorage.setItem(STUDY_KEY,JSON.stringify(study));}catch(e){}}
 // The optional signature belongs to the shared book, not to any room's puzzle progress.
 const SIGNATURE_KEY = 'ps_visitors_signed_v1';
 function sharedSignature() {
@@ -3185,12 +3210,12 @@ function studyFound() {
   // A guest counts the four scraps and nothing else — the gift and the story pages were tipping the
   // count to "every piece found" with a scrap still missing (2026-10-01 desktop test).
   if (GUEST) return new Set([...s].filter((id) => GUEST.items.includes(id)));
-  return s;
+  return new Set([...s].filter(id=>STUDY_ITEMS.includes(id)));
 }
 function renderStudyCount() {
   const n = studyFound().size, m = STUDY_ITEMS.length;
   if (GUEST) { renderGpsr(true); return; }
-  studyCountEl.innerHTML = n >= m ? 'Every one of my things, found' : ('Found <b>' + n + '</b> of ' + m + ' in the study');
+  studyCountEl.innerHTML = 'Optional Study discoveries: <b>'+n+'</b> of '+m+' · daily Sudoku is separate';
 }
 /* --- A GUEST's counter is a GPSr (2026-10-09, PinPoint's feedback: "I couldn't see the counter",
        and two of the four pieces sit beside and behind where you arrive). It says how many pieces
@@ -3264,7 +3289,7 @@ const STUDY_SAY = {
   sit: 'Sit. I set a new page every morning; this one is today’s.',
   rise: 'The page will keep. Come back tomorrow — I will have set another.',
   solved: 'Solved. Tomorrow I will have set another.',
-  exit: (n) => 'You are leaving ' + n + ' of my things untouched. They will keep.',
+  exit: (n) => 'The rest of the study can wait. Its discoveries are optional, and your progress is saved.',
 };
 /* --- the rejects: three full pages in the book's dress, each with exactly two answers.
        The grids live in /data/rejects.json (machine-verified: two solutions, unlike any book or
@@ -4104,15 +4129,15 @@ function tickConfetti(dt) {
 // Restore the earned destination after the scene and doors exist. Earlier passages
 // are transit only: no earlier reward pass or passport stamp is manufactured.
 function restoreEarnedArrival() {
-  if (!ARRIVAL_ACT) return;
-  hinge.rotation.y = -1.62; doorAmt = 1; doorOpened = true;
-  door2Open = true; door2.rotation.y = 2.05; door2.userData.kind = null;
-  if (ARRIVAL_ACT === 'III') { door3Open = true; door3.rotation.y = 2.05; door3.userData.kind = null; }
-  const p = DOORS[ARRIVAL_ACT === 'II' ? 'door2' : 'door3'].inside;
-  player.pos.set(p.x, 0, p.z); player.target.copy(player.pos);
-  yaw = 0; pitch = -0.02;
-  // Run after module initialization; openReward still checks the saved matching pass.
-  setTimeout(() => openReward(ARRIVAL_ACT), 400);
+  if(GALLERY)return;
+  const held=rewardsHeld();const valid=(a)=>{try{const u=new URL(held[a],location.origin);return u.origin===location.origin&&u.pathname==='/api/reward'&&u.searchParams.get('act')===a&&/^[a-f0-9]{40}$/.test(u.searchParams.get('t')||'');}catch(e){return false;}};
+  const later=valid('III')||valid('IV'), library=valid('II')||later;
+  if(library){hinge.rotation.y=-1.62;doorAmt=1;doorOpened=true;door2Open=true;door2.rotation.y=2.05;door2.userData.kind=null;}
+  if(later){door3Open=true;door3.rotation.y=2.05;door3.userData.kind=null;}
+  if(valid('IV')){door4Open=true;stairG.visible=true;tunG.visible=true;slab.visible=false;unlitGlim.material.opacity=1;stairLight.intensity=16;stairSconceLight.intensity=7;fetchWall();}
+  if(!ARRIVAL_ACT)return;
+  const p=DOORS[ARRIVAL_ACT==='II'?'door2':'door3'].inside;player.pos.set(p.x,0,p.z);player.target.copy(player.pos);yaw=0;pitch=-0.02;
+  setTimeout(()=>openReward(ARRIVAL_ACT),400);
 }
 restoreEarnedArrival();
 
@@ -4264,6 +4289,22 @@ function playChime(i = 0) {
   });
 }
 
+let roomToolsAct=null;
+function publishRoomTools(act){
+ if(GALLERY||act===roomToolsAct)return;roomToolsAct=act;
+ const actions=[];const add=(label,run)=>actions.push({label,run});
+ if(act==='I'){
+  add('Your puzzle pack',()=>openReward('I'));
+  if(!GUEST){add('Read the notebook',openNotebook);add('Play today’s desk Sudoku (optional)',sitAtDesk);add('Look at the half-covered chart',()=>{markFound('chart');window.PSRoomExperience?.note('The half-covered chart',STUDY_SAY.chart);});add('Upstairs visitors’ book',openVisitorsBook);add('Look at the visitors’ globe',openGlobeView);[1,4,7].forEach(n=>add('Read story page '+n,()=>openPage(n)));}
+  else {rejects.forEach((o,i)=>add('Inspect piece '+(i+1),()=>openScrap(i)));add('Inspect the puzzle board',openScrapBoard);}
+  add('Need a passage nudge?',()=>window.PSRoomExperience?.note('The way deeper','Look for the book that sits proud of its row. The later doors need words from inside your book; optional room games do not supply them.'));
+  add('Inspect the odd book',()=>{openBookcase();moveTo(0,-2.6);});
+ }else if(act==='II'){add('Your 100-puzzle pack',()=>openReward('II'));add('Play the Keeper’s Round',inviteRound);add(deductionDone('II')?'Library drawer — opened':'Arrange the misfiled shelf',()=>window.psRoomDeduction?.open('II'));[2,5,8].forEach(n=>add('Read story page '+n,()=>openPage(n)));ROUND_DEFS.forEach(d=>add('Inspect '+d.name,()=>{if(round.on)roundHit(d.id);else window.PSRoomExperience?.note(d.name,'One of the library’s puzzle objects, waiting on red velvet.');}));}
+ else if(act==='III'){add('Your 200-puzzle pack and book ending',()=>openReward('III'));add(tilesHeld().III?'Replay the Listening Lock (optional)':'Try the Listening Lock',openLock);add(deductionDone('III')?'Keepsake display — restored':'Arrange the treasure inventory',()=>window.psRoomDeduction?.open('III'));[3,6,9].forEach(n=>add('Read story page '+n,()=>openPage(n)));add('About the extra original-book mystery',()=>window.PSRoomExperience?.note('A separate optional mystery','The three acts of your book are complete. The additional fourth-room answer belongs only to the original 200-puzzle Volume 1, not the Gift Edition.'));}
+ else if(act==='IV'){add('Your master puzzle pack',()=>openReward('IV'));add('The Sanctum wall',openCarvebox);}
+ window.psRoomContext={act,actions};window.dispatchEvent(new CustomEvent('ps-room-change',{detail:window.psRoomContext}));
+}
+
 /* ================= GAME 1 — THE KEEPER'S ROUND (library) ================= */
 const FOUND_SAY = ['Yes.', 'Good.', 'Quick.', 'There.'];
 const round = { on: false, list: [], i: 0, t0: 0, limit: 75, calm: false, helped: false, wrongs: 0, stuckT: 0, riddleT: 0, plainSaid: false, gutterT: -9, tenSaid: false, prevHint: '' };
@@ -4286,6 +4327,7 @@ function pickOrder() {
   list.push(last);
   return list;
 }
+function inviteRound(){if(window.PSRoomExperience)window.PSRoomExperience.chooseRound(startRound);else startRound(true);}
 function startRound(calm = false) {
   if (round.on) return;
   psEvent(PS_EV.ROUND_START);
@@ -4385,6 +4427,7 @@ document.getElementById('reCalm').addEventListener('click', () => { closeCard(ro
 document.getElementById('reBack').addEventListener('click', () => closeCard(roundEndEl));
 
 function tickRound(dt, t) {
+  if(round.on&&document.querySelector('dialog[open]')){round.t0+=dt;round.stuckT+=dt;return;}
   // the dark comes in over 0.8 s and leaves over 1.2 s
   const rate = darkTarget > darkAmt ? dt / 0.8 : dt / 1.2;
   darkAmt = darkTarget > darkAmt ? Math.min(darkTarget, darkAmt + rate) : Math.max(darkTarget, darkAmt - rate);
@@ -4820,6 +4863,7 @@ function tick(dt) {
     : 'VAULT III — THE GRAND TREASURE VAULT';
   if (roomNameEl.textContent !== label) roomNameEl.textContent = label;
   psRoom = PS_ROOM_SHORT[label] || psRoom; psRooms.add(psRoom);
+  if(!GALLERY)publishRoomTools(label.includes('IV —')?'IV':label.includes('III —')?'III':label.includes('II —')?'II':'I');
   const inStudy = entered && !galleryRoom?.below && zp > -3.6 && player.pos.y > -0.4;
   if (studyCountEl.hidden === inStudy) studyCountEl.hidden = !inStudy;
   if (GUEST && inStudy) renderGpsr(false);

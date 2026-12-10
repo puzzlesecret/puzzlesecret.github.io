@@ -28,6 +28,7 @@
     /* call with every /api/unlock response */
     note: function (resp) {
       if (!resp || !resp.ok) return;
+      if (resp.room && resp.room.id === 'pinpoint') set('ps_pinpoint_room_v1', JSON.stringify({room:resp.room,act:resp.act||'I',t:Date.now()}));
       if (resp.guest === 'pinterest' || resp.guest === 'outlet') { if (get('ps_owner_v1') !== '1') set('ps_guest_v1', resp.guest); }
       else {
         set('ps_owner_v1', '1'); del('ps_guest_v1');

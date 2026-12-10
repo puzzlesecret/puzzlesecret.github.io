@@ -1,0 +1,9 @@
+export const DEDUCTIONS = Object.freeze({
+ II: { title:"The Keeper's Misfiled Shelf", object:"Library drawer", items:['Garden','Map','Music','Sky','Home'], slots:['First','Second','Middle','Fourth','Last'], clues:['Music belongs in the middle.','Map sits immediately before Music.','Garden sits immediately before Map.','Sky belongs before Home.'], hints:['Start with the book whose exact place is given.','Two clues put a pair of books just before the middle book.','Only two spaces remain. Use the final clue to decide their order.'], note:'That is how I left them. Not by size, not by colour: by the journeys I meant to take. The small drawer still holds a note for the person patient enough to put them back.' },
+ III: { title:'The Three Keepsakes', object:'Keepsake display', items:['Brass key','Shell','Smooth stone'], slots:['Left','Middle','Right'], clues:['The shell is not on the left.','The smooth stone belongs to the left of the brass key.','The brass key is not in the middle.'], hints:['Combine the second and third notes to place the key.','The key needs something to its left, and cannot occupy the middle.','With the key placed, use the shell clue to choose between the remaining places.'], note:'The key opened my first workshop. The shell came home in a coat pocket. The stone was nothing special until someone gave it to me. I kept the treasure in the ordinary things. Thank you for putting them back.' }
+});
+export function isDeductionCorrect(act, order) {
+ const p=DEDUCTIONS[act];if(!p||order.length!==p.items.length||new Set(order).size!==p.items.length||order.filter(x=>p.items.includes(x)).length!==order.length)return false;
+ const pos=x=>order.indexOf(x);
+ return act==='II'?pos('Music')===2&&pos('Map')+1===pos('Music')&&pos('Garden')+1===pos('Map')&&pos('Sky')<pos('Home'):pos('Shell')!==0&&pos('Smooth stone')<pos('Brass key')&&pos('Brass key')!==1;
+}

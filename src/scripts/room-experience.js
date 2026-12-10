@@ -1,0 +1,54 @@
+import './room-deductions.js';
+import { NOTEBOOK } from '../lib/lore.js';
+// An ordinary-room navigation surface, shared by the two renderers.
+const css=document.createElement('style');css.textContent=`
+.room-tools{position:fixed;right:12px;bottom:82px;z-index:35;display:flex;gap:8px}.room-tools button{min-height:44px;padding:10px 14px;background:#21170deb;color:#f3e4ca;border:1px solid #c9973f;border-radius:24px;font:600 16px Georgia,serif}.room-tools[hidden]{display:none}
+dialog[data-room-dialog]{position:fixed;inset:0;margin:auto;color:#f3e4ca;background:#21170d;border:1px solid #c9973f;border-radius:12px;padding:24px;width:min(540px,92vw);max-height:85dvh;overflow:auto;box-sizing:border-box;font:18px/1.5 Georgia,serif}dialog[data-room-dialog]::backdrop{background:#080502bd}dialog[data-room-dialog] h2{font-size:26px}dialog[data-room-dialog] input:not([type=checkbox]),dialog[data-room-dialog] select{font:inherit;padding:10px;min-height:44px;width:100%;box-sizing:border-box;color:#f3e4ca;background:#392916;border:1px solid #ba9557}dialog[data-room-dialog] label{display:block;margin:12px 0}dialog[data-room-dialog] button,dialog[data-room-dialog] a{display:block;min-height:44px;margin:8px 0;padding:10px 14px;background:#392916;color:#f3e4ca;border:1px solid #ba9557;border-radius:6px;text-decoration:none;font:inherit;width:100%;box-sizing:border-box}dialog[data-room-dialog] button:focus-visible{outline:3px solid #f9ce79;outline-offset:3px}.room-tools button:focus-visible{outline:3px solid #f9ce79}
+@media(max-width:600px){.room-tools{bottom:128px;right:10px;left:10px;justify-content:flex-end}.room-tools button{font-size:15px;padding:9px 12px}dialog[data-room-dialog]{padding:18px}}
+`;document.head.append(css);
+let context=window.psRoomContext||null;
+const tools=document.createElement('div');tools.className='room-tools';tools.hidden=true;
+const list=document.createElement('button');list.type='button';list.textContent='Room activities';const completed=document.createElement('span');completed.style.cssText='align-self:center;color:#f3e4ca;background:#21170de0;padding:7px;border-radius:6px;font:15px Georgia,serif';completed.hidden=true;completed.setAttribute('role','status');tools.append(completed,list);document.body.append(tools);
+function card(title,text,actions){
+ const d=document.createElement('dialog');d.dataset.roomDialog='';
+ const h=document.createElement('h2');h.textContent=title;const id='room-card-'+Math.random().toString(36).slice(2);h.id=id;d.setAttribute('aria-labelledby',id);d.append(h);
+ const p=document.createElement('p');p.textContent=text;d.append(p);
+ const origin=document.activeElement;
+ let afterClose=null;const finish=()=>{d.close();};
+ actions.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.label;b.addEventListener('click',()=>{afterClose=a.run;finish();});d.append(b);});
+ const close=document.createElement('button');close.type='button';close.textContent='Back to the room';close.addEventListener('click',finish);d.append(close);
+ d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Tab'){const bs=[...d.querySelectorAll('button,a,input,select')].filter(x=>!x.disabled&&!x.hidden);const first=bs[0],last=bs[bs.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+ d.addEventListener('close',()=>{d.remove();if(origin?.isConnected)origin.focus({preventScroll:true});if(afterClose)afterClose();});
+ document.body.append(d);d.showModal();d.querySelector('button')?.focus();return d;
+}
+function openList(){if(!context||context.act==='G')return;card('Explore this room','Your puzzle pack is already earned. These activities and story pages are optional; they do not open the next book act.',context.actions||[]);}
+list.addEventListener('click',openList);
+const visitComplete=new Set();function completion(){let held={};try{held=JSON.parse(localStorage.getItem('ps_room_deductions_v1')||'{}');}catch(e){}const act=context?.act;completed.hidden=!(held[act]||visitComplete.has(act));completed.textContent=act==='II'?'Library drawer opened':'Keepsake display restored';}
+function update(e){context=e?.detail||window.psRoomContext;tools.hidden=!context||context.act==='G';completion();}
+window.addEventListener('ps-room-deduction-solved',e=>{visitComplete.add(e.detail?.act);completion();});window.addEventListener('storage',e=>{if(e.key==='ps_room_deductions_v1')completion();});
+window.addEventListener('ps-room-change',update);update();
+async function visitors(countryView=false){
+ const d=card(countryView?'Visitors by country':'Upstairs visitors’ book','Reading is free. Signing is optional and public; this book is separate from the cellar register and the Sanctum wall.',[]);
+ const close=d.querySelector('button');const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');d.insertBefore(status,close);
+ const rows=document.createElement('ol');d.insertBefore(rows,close);let cursor=null,snapshot=null,loading=false;
+ const more=document.createElement('button');more.type='button';more.textContent='Earlier signatures';more.hidden=true;d.insertBefore(more,close);
+ const name=cc=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(cc)||cc;}catch(e){return cc;}};
+ async function load(reset=false){if(loading)return;loading=true;status.textContent='Opening the book…';try{const q=new URLSearchParams({limit:'10'});if(!reset&&cursor){q.set('cursor',cursor);q.set('snapshot',snapshot);}const r=await fetch('/api/visitors?'+q,{cache:'no-store',signal:AbortSignal.timeout(15000)});const data=await r.json();if(!d.open)return;if(!r.ok||!data.ok||!Array.isArray(data.entries))throw Error();if(reset)rows.textContent='';data.entries.forEach(e=>{const li=document.createElement('li');li.textContent=(e.i||'A visitor')+' · '+name(e.cc||'')+(e.r?' · '+e.r:'')+(e.p?' · near '+e.p:'');rows.append(li);});cursor=data.nextCursor;snapshot=data.snapshot;more.hidden=!cursor;status.textContent=rows.children.length?rows.children.length+' signatures shown.':'No signatures yet.';if(countryView&&data.visits){const p=document.createElement('p');p.textContent=Object.entries(data.visits).map(([cc,n])=>name(cc)+': '+n).join(' · ');d.insertBefore(p,rows);}}catch(e){if(d.open){status.textContent='The book could not be reached. Your place is kept.';more.hidden=false;more.textContent='Try reading again';}}finally{loading=false;}}
+ more.onclick=()=>load(!snapshot);load(true);
+ if(countryView)return;
+ const form=document.createElement('form');form.setAttribute('aria-label','Optional public signature');
+ const ini=document.createElement('input');ini.maxLength=3;ini.required=true;ini.pattern='[A-Za-z]{2,3}';ini.autocomplete='off';const lab=document.createElement('label');lab.textContent='Your initials (2–3 letters)';lab.append(ini);form.append(lab);
+ const cc=document.createElement('select'),region=document.createElement('select');cc.required=true;cc.append(new Option('Choose country',''));const cl=document.createElement('label');cl.textContent='Country';cl.append(cc);const rl=document.createElement('label');rl.textContent='State / province / county';rl.append(region);rl.hidden=true;form.append(cl,rl);
+ const age=document.createElement('input');age.type='checkbox';age.required=true;const al=document.createElement('label');al.append(age,document.createTextNode(' I am 13 or older and understand these initials and general location will be public.'));form.append(al);
+ const send=document.createElement('button');send.type='submit';send.textContent='Sign the upstairs book';send.disabled=true;form.append(send);d.insertBefore(form,close);
+ try{const r=await fetch('/data/places2/index.json',{signal:AbortSignal.timeout(15000)});const codes=await r.json();if(!r.ok||!Array.isArray(codes))throw Error();codes.filter(c=>/^[A-Z]{2}$/.test(c)).sort((a,b)=>name(a).localeCompare(name(b))).forEach(c=>cc.append(new Option(name(c),c)));}catch(e){status.textContent='Country choices could not load. You can still read the book.';}
+ cc.onchange=async()=>{send.disabled=true;region.textContent='';rl.hidden=true;const selected=cc.value;if(!selected)return;try{const r=await fetch('/data/places2/'+selected+'.json',{signal:AbortSignal.timeout(15000)});const data=await r.json();if(!r.ok||!Array.isArray(data.regions))throw Error();if(cc.value!==selected||!d.open)return;region.append(new Option(data.req?'Choose region':'Leave blank',''));data.regions.forEach(row=>region.append(new Option(row[0],row[0])));region.required=!!data.req;rl.hidden=!data.regions.length;send.disabled=false;}catch(e){status.textContent='Region choices could not load. Please choose the country again when your connection is ready.';}};
+ form.onsubmit=async e=>{e.preventDefault();if(send.disabled||!form.reportValidity())return;send.disabled=true;status.textContent='Sending your public signature…';try{const body={initials:ini.value.toUpperCase(),cc:cc.value,region:region.value,town:'',room:'book'};const r=await fetch('/api/visitors',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const data=await r.json();if(!d.open)return;if(!r.ok||!data.ok)throw Error();if(data.pending){status.textContent='Your signature was sent, but confirmation is still pending. Please return later before trying again.';return;}const entry={i:body.initials,cc:body.cc,r:body.region,p:''};try{localStorage.setItem('ps_visitors_signed_v1',JSON.stringify(entry));}catch(_){}form.hidden=true;status.textContent='Your public signature is recorded.';load(true);}catch(_){if(d.open){status.textContent='The signature could not be confirmed. Your entries are still here; check the book before trying again.';send.disabled=false;}}};
+}
+window.PSRoomExperience={
+ visitors,
+ chooseRound(run){card('The Keeper’s Round','Find five objects. Choose a relaxed visit or a timed challenge. Both give the same keepsake. The timed round starts with 75 seconds and adds 30 seconds of help.',[{label:'Explore at my pace',run:()=>run(true)},{label:'Try the timed round',run:()=>run(false)}]);},
+ note(title,text){card(title,text,[]);},
+ notebook(){let n=0;const show=()=>{const d=card('The Keeper’s notebook — page '+(n+1)+' of '+NOTEBOOK.length,'',[]);const p=d.querySelector('p');p.innerHTML=NOTEBOOK[n];const close=d.querySelector('button');if(n>0){const b=document.createElement('button');b.textContent='Previous page';b.onclick=()=>{d.addEventListener('close',()=>{n--;show();},{once:true});d.close();};d.insertBefore(b,close);}if(n<NOTEBOOK.length-1){const b=document.createElement('button');b.textContent='Next page';b.onclick=()=>{d.addEventListener('close',()=>{n++;show();},{once:true});d.close();};d.insertBefore(b,close);}};show();},
+ openList
+};
