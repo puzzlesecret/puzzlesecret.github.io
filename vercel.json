@@ -1,6 +1,10 @@
 {
   "buildCommand": "npm run build",
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {"source": "/laylamv", "destination": "/crossing/index.html"},
+    {"source": "/laylamv/", "destination": "/crossing/index.html"}
+  ],
   "redirects": [
     {
       "source": "/learn",
